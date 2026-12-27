@@ -29,7 +29,7 @@ what it did, with pictures: see [Testing your plugin](testing.md).
 | `icon` | optional SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on your plugin's tile: in the plugin list, your windows' title bars, the dock and your notifications |
 | `color` | optional `#RRGGBB` for that tile (shading a little lighter to darker); unset, one is picked from your id |
 | `api` | `"1"` |
-| `permissions` | from `net`, `audio`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`; the player allows them when turning the plugin on, and again when a new version asks for more |
+| `permissions` | from `net`, `audio`, `youtube`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`; the player allows them when turning the plugin on, and again when a new version asks for more |
 | `[why]` | optional, why it needs each permission, by permission (`"net" = "To find stations…"`); shown when the player allows them, instead of a general line |
 | `entry` | code file, default `main.luau` |
 | `dev` | `true` for test and example plugins: hidden from the list, and not run, unless the player turns on Settings › Developer mode |
@@ -134,7 +134,7 @@ your plugin's tile, the title and – to put it away in the dock; the dock along
 menu opens it and brings it back, and a click on a window brings it to the front; `padding = false` lets `ui:section`s reach its edges), `ui:hud(id, x, y, fn, [{pivot = {px, py}, alpha =}])`
 (no frame, click-through; pivot `{1, 0}` puts its top-right corner at x, y),
 `ui:text(s)`, `ui:text_disabled(s)`, `ui:text_colored(s, color)` or `ui:text_colored(s, r, g, b, [a])`,
-`ui:button(label) -> clicked`, `ui:checkbox(label, v) -> changed, v`,
+`ui:button(label, [{primary = true}]) -> clicked` (with options, Haulx's own look: the accent colour when `primary`, else outlined), `ui:checkbox(label, v) -> changed, v`,
 `ui:slider(label, v, min, max, [format]) -> changed, v` (format like `"%.0f %%"`), `ui:progress(fraction, [text])`,
 `ui:separator()`, `ui:same_line([gap])`, `ui:group(fn)` (one item, to put beside another), `ui:dummy(w, h)`,
 `ui:offset(dx, dy)` (moves where the next item goes), `ui:tooltip(text)` (for the previous item),
@@ -145,14 +145,14 @@ menu opens it and brings it back, and a click on a window brings it to the front
 `ui:font("strong" | "bold" | "semi" | "medium" | "heading" | "title" | "label" | "small" | "mono", fn)`, `ui:set_next_width(w)` (negative: all but `-w`),
 `ui:align_right(width)` (next item on this line, at the right edge), `ui:text_size(s) -> w, h`,
 `ui:icon(name, [size], [color])` and `ui:icon_button(name, [{size =, primary =, color =, id =, tooltip =}]) -> clicked`
-with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
+with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `plus`, `check`, `close`, `shuffle`, `trash`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
 `primary` draws the accent circle, `color` is a theme color name.
 
 Widgets in Haulx's own look:
 
-- `ui:section({bg = "panel", pad = 18 or {x, y}, line = true}, fn)`: the window's full width, with its own
+- `ui:section({bg = "panel", pad = 18 or {x, y}, line = true}, fn)`: the window's full width (not inside another section, unless a `ui:child` is between them), with its own
   background behind what `fn` draws and a line under it; widgets inside keep `pad` from both edges
-- `ui:tabs(id, {"A", "B"}, current) -> picked?`: full-width tabs; `current` and the result count from 1
+- `ui:tabs(id, {"A", "B"}, current, [{style = "line"}]) -> picked?`: full-width tabs (`"line"`: labels over a rule, the current one underlined); `current` and the result count from 1
 - `ui:chip(label, on) -> clicked`, `ui:search(id, text, [hint]) -> changed, text, entered`
 - `ui:item(id, {title =, subtitle =, tile =, selected =, highlight =, action = {icon = "heart", on =, tooltip =}}) -> clicked, action_clicked`:
   a list row; `tile` is a name whose initials go on a coloured square
@@ -200,14 +200,34 @@ default timeout 15 s (max 60).
 
 - `haulx.audio.play(src, {volume = 0..2, loop = bool}) -> id`: `src` is a path inside the
   plugin folder (forward slashes, e.g. `"sfx/ding.ogg"`) or an `http(s)` stream URL (internet radio);
-  mp3, ogg/vorbis, flac, wav, AAC/m4a files;
+  mp3, ogg/vorbis, flac, wav, AAC/m4a files; or `"youtube:<video id>"` for a song from YouTube
+  (needs `youtube`, see below);
 - `haulx.audio.stop(id)`, `pause(id)`, `resume(id)`, `set_volume(id, v)`;
+- `haulx.audio.position(id) -> seconds` from the start; `haulx.audio.seek(id, seconds) -> ok, err`
+  for files and YouTube songs (not radio streams);
 - `haulx.audio.state(id) -> "loading" | "playing" | "paused" | "stopped" | "failed", error`;
 - `haulx.audio.info(id) -> {name, title, type}` or `nil`: for streams, the station's name,
   the song now playing (when the station sends titles) and the content type.
 
 Streams that do not start playing within 10 s fail. Known limit: HE-AAC (most AAC radio)
 does not decode; use mp3 or ogg streams. A plugin's sounds stop when it is turned off.
+
+## `haulx.youtube` (needs `youtube`)
+
+Songs from YouTube play through yt-dlp, a separate free program. Haulx never ships it: it
+fetches the latest release from yt-dlp's GitHub page when your plugin calls `install()`,
+checks it against the release's checksums and keeps it in `haulx/tools/`. Ask the player
+first, and say that YouTube's terms do not allow playing its music outside its own apps.
+
+- `haulx.youtube.helper() -> state, got, total, err`: `state` is `"missing"`, `"getting"`
+  (`got` of `total` bytes so far), `"updating"`, `"ready"` or `"failed"` (with `err`);
+- `haulx.youtube.install()`: fetch yt-dlp in the background; watch `helper()`.
+
+Once it is ready, `haulx.audio.play("youtube:" .. video_id)` plays the song's audio. It is
+read into memory, never written to disk; the sound is `"loading"` for a second or two while
+yt-dlp finds it. When yt-dlp fails, Haulx updates it once per session and tries again.
+Finding songs is up to your plugin (the Radio plugin uses YouTube Music's search over
+`haulx.http`).
 
 ## `haulx.keys`
 

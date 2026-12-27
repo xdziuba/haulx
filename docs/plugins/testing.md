@@ -76,7 +76,8 @@ job = { city_name = "Szczecin", company_name = "Stokes", cargo = "Concrete stair
 - It has no map of the game, so `haulx.nav` finds nothing.
 - The controls a plugin sends are listed in the report, but no truck moves. Test steering and
   driving in the game.
-- `haulx.http` really goes to the internet, and `haulx.audio` really plays.
+- `haulx.http` really goes to the internet, and `haulx.audio` really plays. The scenario runs faster
+  than real time, but waits for each web request's answer (up to 20 s) before the next frame.
 
 So test in the game before you share a plugin: put its folder in
 `Documents/<game>/haulx/plugins/`, turn it on in the Haulx menu, and type `reload` in the

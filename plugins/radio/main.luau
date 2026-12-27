@@ -1,5 +1,6 @@
 -- Radio: internet stations from radio-browser.info, favourites, the song now
--- playing (from the stream's own metadata) and hotkeys while driving.
+-- playing (from the stream's own metadata) and hotkeys while driving; and songs
+-- from YouTube Music (search, a queue), played through Haulx's yt-dlp helper.
 
 -- radio-browser.info API servers; the next one is tried when one fails.
 local MIRRORS = { "de1", "de2", "nl1", "at1", "fi1" }
@@ -11,6 +12,10 @@ local STARTERS = {
     { name = "SomaFM Indie Pop Rocks!", url = "https://ice1.somafm.com/indiepop-128-mp3", codec = "MP3", bitrate = 128, country = "US" },
     { name = "SomaFM Secret Agent", url = "https://ice1.somafm.com/secretagent-128-mp3", codec = "MP3", bitrate = 128, country = "US" },
 }
+-- YouTube Music's own search, with its "Songs" filter.
+local YTM_SEARCH = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false"
+local YTM_CLIENT = { clientName = "WEB_REMIX", clientVersion = "1.20251201.01.00", hl = "en", gl = "US" }
+local YTM_SONGS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
 local CARD_SECONDS = 6
 local RETRY_SECONDS = 3
 local MAX_RETRIES = 5
@@ -27,6 +32,17 @@ local title = nil
 local history = {} -- newest first: { title =, station = }
 local clock, card_until, next_poll = 0, 0, 0
 local paused_by_game = false
+
+-- What `sound` plays, or played last: "station" or "song".
+local mode = "station"
+local song = nil -- { id =, title =, artist =, album =, len = seconds }
+local song_resume = 0 -- where the song stopped when a station took over
+local song_started, pending_seek, user_paused = false, nil, false
+local queue, played = {}, {}
+local last_seek, next_save = 0, 0
+-- The window: "radio" or "yt", and YouTube Music's 1 search / 2 queue.
+local source, ytab = "radio", 1
+local yq, yresults, ysearching, yerror = "", nil, false, nil
 
 local query, results, searching, search_error = "", nil, false, nil
 local mirror = 1
@@ -85,8 +101,20 @@ local function start_sound()
     status, failure, title, playing_since = "loading", nil, nil, nil
 end
 
+local function save_queue()
+    haulx.storage.set("queue", haulx.json.encode(queue))
+end
+
+local function song_pos()
+    if mode == "song" and sound then return haulx.audio.position(sound) + (pending_seek or 0) end
+    return song_resume
+end
+
 local function play(st)
+    if mode == "song" and sound then song_resume = song_pos() end
     if sound then haulx.audio.stop(sound) end
+    mode, user_paused = "station", false
+    haulx.storage.set("mode", mode)
     station = st
     retries, retry_at = 0, nil
     start_sound()
@@ -97,15 +125,75 @@ local function play(st)
 end
 
 local function stop()
+    if mode == "song" and sound then song_resume = song_pos() end
     if sound then haulx.audio.stop(sound) end
-    sound, status, retry_at, title = nil, "stopped", nil, nil
+    sound, status, retry_at, title, pending_seek, user_paused = nil, "stopped", nil, nil, nil, false
+end
+
+-- Play `s` from `at` seconds.
+local function play_song(s, at)
+    if sound then haulx.audio.stop(sound) end
+    if song and song.id ~= s.id and mode == "song" then
+        table.insert(played, song)
+        if #played > 50 then table.remove(played, 1) end
+    end
+    mode, song, user_paused = "song", s, false
+    sound = haulx.audio.play("youtube:" .. s.id, { volume = volume })
+    status, failure, title, retry_at = "loading", nil, nil, nil
+    song_started, pending_seek, song_resume = false, (at or 0) > 1 and at or nil, 0
+    haulx.storage.set("song", haulx.json.encode(s))
+    haulx.storage.set("mode", mode)
+    show_card()
+end
+
+local function next_song()
+    if queue[1] then
+        play_song(table.remove(queue, 1), 0)
+        save_queue()
+    else
+        stop()
+        song_resume = 0
+    end
+end
+
+local function prev_song()
+    if sound and song_pos() > 4 then
+        haulx.audio.seek(sound, 0)
+    elseif played[1] then
+        if song then table.insert(queue, 1, song) end
+        save_queue()
+        local back = table.remove(played)
+        song = nil -- so play_song does not put it back on `played`
+        play_song(back, 0)
+    end
+end
+
+local function queue_index(id)
+    for i, q in ipairs(queue) do
+        if q.id == id then return i end
+    end
+    return nil
 end
 
 local function toggle()
+    if mode == "song" and song then
+        if not sound then
+            play_song(song, song_resume)
+        elseif status == "playing" or status == "paused" then
+            user_paused = not user_paused
+            if user_paused then haulx.audio.pause(sound) else haulx.audio.resume(sound) end
+            status = user_paused and "paused" or "playing"
+        end
+        return
+    end
     if sound then stop() elseif station then play(station) elseif favourites[1] then play(favourites[1]) end
 end
 
 local function step(d)
+    if mode == "song" then
+        if d > 0 then next_song() else prev_song() end
+        return
+    end
     if #favourites == 0 then return end
     local i = fav_index(station) or (d > 0 and 0 or 1)
     play(favourites[(i - 1 + d) % #favourites + 1])
@@ -137,6 +225,77 @@ local function search(path)
     end)
 end
 
+-- "4:38" or "1:02:03" -> seconds
+local function seconds(text)
+    local n = 0
+    for part in string.gmatch(text or "", "%d+") do n = n * 60 + tonumber(part) end
+    return n
+end
+
+local function clock_text(secs)
+    secs = math.max(0, math.floor(secs or 0))
+    if secs >= 3600 then
+        return string.format("%d:%02d:%02d", secs // 3600, secs % 3600 // 60, secs % 60)
+    end
+    return string.format("%d:%02d", secs // 60, secs % 60)
+end
+
+local function runs(col)
+    local text = col and col.musicResponsiveListItemFlexColumnRenderer and col.musicResponsiveListItemFlexColumnRenderer.text
+    local out = {}
+    for _, r in ipairs(text and text.runs or {}) do table.insert(out, r.text) end
+    return table.concat(out)
+end
+
+-- Songs out of YouTube Music's answer: its shelves of list items.
+local function parse_songs(d)
+    local out = {}
+    local tabs = d.contents.tabbedSearchResultsRenderer.tabs
+    for _, sec in ipairs(tabs[1].tabRenderer.content.sectionListRenderer.contents) do
+        for _, it in ipairs(sec.musicShelfRenderer and sec.musicShelfRenderer.contents or {}) do
+            local r = it.musicResponsiveListItemRenderer
+            local id = r and r.playlistItemData and r.playlistItemData.videoId
+            if id then
+                -- "Artist • Album • 4:38"; singles may have no album
+                local parts = string.split(runs(r.flexColumns[2]), " • ")
+                local len = 0
+                if parts[#parts] and string.match(parts[#parts], "^%d+:%d+") then len = seconds(table.remove(parts)) end
+                table.insert(out, {
+                    id = id,
+                    title = runs(r.flexColumns[1]),
+                    artist = parts[1] or "",
+                    album = parts[2],
+                    len = len,
+                })
+            end
+        end
+    end
+    return out
+end
+
+local function yt_search(q)
+    ysearching, yerror = true, nil
+    local body = haulx.json.encode({ context = { client = YTM_CLIENT }, query = q, params = YTM_SONGS })
+    haulx.http.request({
+        url = YTM_SEARCH,
+        method = "POST",
+        headers = { ["Content-Type"] = "application/json", Origin = "https://music.youtube.com" },
+        body = body,
+        timeout = 15,
+    }, function(res, err)
+        ysearching = false
+        if not res or res.status ~= 200 then
+            yerror = err or ("YouTube Music answered " .. res.status)
+            return
+        end
+        local ok, list = pcall(function() return parse_songs(haulx.json.decode(res.body)) end)
+        if ok then
+            yresults = list
+        else
+            yresults, yerror = nil, "YouTube Music sent an answer Radio does not understand"
+        end
+    end)
+end
 
 function on_enable()
     favourites = load_json("favourites", nil)
@@ -146,7 +305,46 @@ function on_enable()
     end
     station = load_json("last", nil)
     volume = haulx.storage.get("volume") or volume
-    if station and haulx.settings.get("resume") then play(station) end
+    queue = load_json("queue", {})
+    song = load_json("song", nil)
+    song_resume = haulx.storage.get("song_pos") or 0
+    mode = haulx.storage.get("mode") or "station"
+    source = haulx.storage.get("source") or "radio"
+    if haulx.settings.get("resume") then
+        if mode == "song" and song then play_song(song, song_resume) elseif station then play(station) end
+    end
+end
+
+function on_disable()
+    if mode == "song" then haulx.storage.set("song_pos", song_pos()) end
+end
+
+local function song_tick()
+    local state, err = haulx.audio.state(sound)
+    if state == "playing" or state == "paused" then
+        if pending_seek then
+            haulx.audio.seek(sound, pending_seek)
+            pending_seek = nil
+        end
+        song_started = true
+        status = state
+    elseif state == "loading" then
+        status = "loading"
+    elseif state == "stopped" and song_started then
+        next_song() -- it ended
+    else
+        haulx.notify.show({
+            title = "Can’t play " .. (song and song.title or "this song"),
+            text = tostring(err or "it stopped before it started") .. (queue[1] and "\nPlaying the next song." or ""),
+            kind = "error",
+            time = 8,
+        })
+        next_song()
+    end
+    if clock >= next_save and sound then
+        next_save = clock + 10
+        haulx.storage.set("song_pos", song_pos())
+    end
 end
 
 local function key(setting)
@@ -160,7 +358,7 @@ function tick(t, dt)
     if key("key_next") then step(1) end
     if key("key_prev") then step(-1) end
 
-    if sound then
+    if sound and not user_paused then
         local mute = t.paused and haulx.settings.get("pause_with_game")
         if mute and not paused_by_game then
             haulx.audio.pause(sound)
@@ -176,6 +374,7 @@ function tick(t, dt)
     end
     if not sound or clock < next_poll then return end
     next_poll = clock + 0.5
+    if mode == "song" then return song_tick() end
 
     local state, err = haulx.audio.state(sound)
     if state == "playing" then
@@ -214,6 +413,14 @@ function tick(t, dt)
 end
 
 local function status_text()
+    if mode == "song" then
+        if status == "loading" then
+            if haulx.youtube.helper() == "updating" then return "YouTube changed something: updating yt-dlp…", "warn" end
+            return "Finding the song…", "dim"
+        end
+        if status == "paused" then return user_paused and "Paused" or "Paused with the game", "dim" end
+        return nil
+    end
     if retry_at then return "Connection lost, retrying (" .. retries .. "/" .. MAX_RETRIES .. ")…", "warn" end
     if status == "loading" then return "Connecting…", "dim" end
     if status == "paused" then return "Paused with the game", "dim" end
@@ -237,9 +444,11 @@ local CARD_W, CARD_H, CARD_PAD = 250, 50, 40
 local GLASS, SOFT = "#101215D1", "#C3C9D0"
 
 function on_hud(ui)
-    local mode = haulx.settings.get("hud")
-    if not station or not sound or mode == "Never" then return end
-    if mode ~= "Always" and clock > card_until then return end
+    local show = haulx.settings.get("hud")
+    if not sound or show == "Never" then return end
+    if show ~= "Always" and clock > card_until then return end
+    local is_song = mode == "song" and song ~= nil
+    if not is_song and not station then return end
     local w, h = ui:display_size()
     -- in points, as Haulx's menu
     local k = ui:scale()
@@ -253,8 +462,22 @@ function on_hud(ui)
     ui:canvas("now", x - CARD_PAD * k, (24 - CARD_PAD) * k, (CARD_W + 2 * CARD_PAD) * k, (CARD_H + 2 * CARD_PAD) * k, function()
         local x0, y0 = CARD_PAD, CARD_PAD
         ui:draw_rect(x0, y0, CARD_W, CARD_H, GLASS, { rounding = 10, shadow = true })
-        ui:draw_tile(station.name, x0 + 8, y0 + 8, 34)
         local tx, max = x0 + 52, CARD_W - 60
+        if is_song then
+            ui:draw_tile(song.album or song.title, x0 + 8, y0 + 8, 34)
+            ui:draw_text(tx, y0 + 13, "YOUTUBE MUSIC", SOFT, { font = "label", size = 10, valign = "middle", max = max })
+            local s, color = status_text()
+            local line = s or song.title
+            ui:draw_text(tx, y0 + 27, line, s and (({ warn = "#F2B705" })[color] or SOFT) or "#FFFFFF", { font = "bold", size = 12.5, valign = "middle", max = max })
+            ui:draw_text(tx, y0 + 40, song.artist, SOFT, { font = "small", size = 11, valign = "middle", max = max })
+            if (song.len or 0) > 0 then
+                local f = math.clamp(song_pos() / song.len, 0, 1)
+                ui:draw_rect(x0 + 10, y0 + CARD_H - 3, CARD_W - 20, 2, "#FFFFFF2E", { rounding = 1 })
+                ui:draw_rect(x0 + 10, y0 + CARD_H - 3, (CARD_W - 20) * f, 2, "#F2B705", { rounding = 1 })
+            end
+            return
+        end
+        ui:draw_tile(station.name, x0 + 8, y0 + 8, 34)
         ui:draw_text(tx, y0 + 13, station.name, SOFT, { font = "label", size = 10, valign = "middle", max = max })
         local s, color = status_text()
         if s then
@@ -304,7 +527,55 @@ local function station_item(ui, id, st)
     end
 end
 
+local function song_player(ui)
+    local s, color = status_text()
+    ui:tile(song.album or song.title, 76)
+    ui:same_line(16)
+    ui:group(function()
+        ui:dummy(0, 4)
+        ui:font("label", function() ui:text_colored("YOUTUBE MUSIC", "dim") end)
+        if status == "playing" then
+            ui:same_line(8)
+            ui:badge("PLAYING", { icon = "eq" })
+        end
+        ui:font("title", function() ui:text(song.title) end)
+        if s then
+            ui:text_colored(s, color)
+        else
+            ui:text_disabled(song.artist .. (song.album and (" · " .. song.album) or ""))
+        end
+    end)
+    if (song.len or 0) > 0 then
+        ui:dummy(0, 2)
+        local pos = song_pos()
+        ui:offset(0, -2)
+        ui:text_disabled(clock_text(pos))
+        ui:same_line(12)
+        local w = ui:avail()
+        local changed, v = ui:volume("seek", pos, 0, song.len, w - 56)
+        if changed and sound and clock - last_seek > 0.2 then
+            last_seek = clock
+            haulx.audio.seek(sound, v)
+        end
+        ui:same_line(12)
+        ui:text_disabled(clock_text(song.len))
+    end
+    ui:dummy(0, 2)
+    ui:offset(0, 4)
+    if ui:icon_button("prev", { size = 40, tooltip = "Back to the start, or the song before" }) then prev_song() end
+    ui:same_line(10)
+    ui:offset(0, -4)
+    local playing = sound ~= nil and status ~= "paused"
+    if ui:icon_button(playing and "pause" or "play", { size = 48, primary = true }) then toggle() end
+    ui:same_line(10)
+    if ui:icon_button("next", { size = 40, tooltip = queue[1] and ("Next: " .. queue[1].title) or "Nothing queued" }) then next_song() end
+end
+
 local function player(ui)
+    if mode == "song" and song then
+        song_player(ui)
+        return
+    end
     local s, color = status_text()
     local song, artist = split_title(title)
     ui:tile(station and station.name or "Radio", 76)
@@ -350,6 +621,9 @@ local function player(ui)
     -- after same_line an item starts level with the line's first (prev, 4 below the top)
     ui:same_line(10)
     if ui:icon_button("next", { size = 40, tooltip = "Next favourite" }) then step(1) end
+end
+
+local function volume_control(ui)
     ui:align_right(170)
     ui:offset(0, 11)
     ui:icon("volume", 18, "dim")
@@ -413,16 +687,187 @@ local function list(ui)
     end
 end
 
+local function mb(bytes)
+    return string.format("%.1f", (bytes or 0) / 1048576)
+end
+
+-- Until yt-dlp is there: what it is and why, and fetching it.
+local function helper_card(ui, state, got, total, err)
+    if state == "getting" then
+        ui:font("title", function() ui:text("Getting yt-dlp") end)
+        ui:dummy(0, 4)
+        ui:text_wrapped("From github.com/yt-dlp/yt-dlp, its latest release. You can keep driving: this tab opens by itself when it’s ready.")
+        ui:dummy(0, 8)
+        local f = total and total > 0 and got / total or 0
+        ui:progress(f, total and (mb(got) .. " of " .. mb(total) .. " MB") or (mb(got) .. " MB"))
+        return
+    end
+    ui:font("title", function() ui:text("YouTube Music needs one more program") end)
+    ui:dummy(0, 4)
+    ui:text_wrapped("Songs play with yt-dlp, a free program that finds a song’s sound on YouTube. It is not part of Haulx: Haulx gets it from its own page, github.com/yt-dlp, keeps it up to date, and keeps it in Haulx’s tools folder.")
+    ui:dummy(0, 6)
+    ui:icon("check", 18, "ok")
+    ui:same_line(8)
+    ui:text_wrapped("Songs play straight from YouTube. Nothing is saved on your disk.")
+    ui:icon("check", 18, "ok")
+    ui:same_line(8)
+    ui:text_wrapped("No YouTube account needed.")
+    ui:text_colored("!", "warn")
+    ui:same_line(8)
+    ui:text_wrapped("YouTube’s terms don’t allow playing its music outside its own apps. You use this at your own risk.")
+    if state == "failed" then
+        ui:dummy(0, 6)
+        ui:text_colored("Getting it failed: " .. tostring(err), "err")
+    end
+    ui:dummy(0, 10)
+    if ui:button(state == "failed" and "Try again" or "Get yt-dlp", { primary = true }) then haulx.youtube.install() end
+    ui:same_line(10)
+    if ui:button("Not now", {}) then
+        source = "radio"
+        haulx.storage.set("source", source)
+    end
+end
+
+local function song_line(sg)
+    local parts = { sg.artist }
+    if sg.album and sg.album ~= "" then table.insert(parts, sg.album) end
+    if (sg.len or 0) > 0 then table.insert(parts, clock_text(sg.len)) end
+    return table.concat(parts, " · ")
+end
+
+local function toggle_queued(sg)
+    local i = queue_index(sg.id)
+    if i then table.remove(queue, i) else table.insert(queue, sg) end
+    save_queue()
+end
+
+local function yt_bar(ui)
+    local k = ui:tabs("ytab", { "Search", "Queue · " .. #queue }, ytab)
+    if k then ytab = k end
+    ui:dummy(0, 2)
+    if ytab == 1 then
+        local _, q, entered = ui:search("yq", yq, "Songs, artists, albums")
+        yq = q
+        if entered and trim(yq) ~= "" and not ysearching then yt_search(trim(yq)) end
+    else
+        local secs = 0
+        for _, q in ipairs(queue) do secs += q.len or 0 end
+        ui:offset(0, 10)
+        ui:text_disabled(#queue .. (#queue == 1 and " song · " or " songs · ") .. math.floor(secs / 60 + 0.5) .. " min")
+        ui:align_right(84)
+        ui:offset(0, -10)
+        if ui:icon_button("shuffle", { size = 38, tooltip = "Shuffle the queue" }) and #queue > 1 then
+            for i = #queue, 2, -1 do
+                local j = math.random(i)
+                queue[i], queue[j] = queue[j], queue[i]
+            end
+            save_queue()
+        end
+        ui:same_line(8)
+        ui:offset(0, -10)
+        if ui:icon_button("trash", { size = 38, tooltip = "Clear the queue" }) then
+            queue = {}
+            save_queue()
+        end
+    end
+end
+
+local function yt_list(ui)
+    if ytab == 1 then
+        if ysearching then
+            ui:text_disabled("Searching…")
+        elseif yerror then
+            ui:text_colored("Search failed: " .. tostring(yerror), "err")
+        elseif yresults and #yresults == 0 then
+            ui:text_disabled("No songs found. Check the spelling, or try the artist’s name alone.")
+        elseif not yresults then
+            ui:text_disabled("Search for a song, an artist or an album. Click a song to play it, + to queue it.")
+        end
+        for i, sg in ipairs(yresults or {}) do
+            local current = mode == "song" and song ~= nil and song.id == sg.id and sound ~= nil
+            local queued = queue_index(sg.id) ~= nil
+            local clicked, acted = ui:item("y" .. i, {
+                title = sg.title,
+                subtitle = song_line(sg),
+                tile = sg.album or sg.title,
+                selected = current,
+                highlight = current,
+                action = { icon = queued and "check" or "plus", on = queued, tooltip = queued and "Take it out of the queue" or "Add to the queue" },
+            })
+            if clicked then play_song(sg, (song and song.id == sg.id) and song_resume or 0) end
+            if acted then toggle_queued(sg) end
+        end
+        return
+    end
+    if song then
+        local here = mode == "song" and sound ~= nil
+        local clicked = ui:item("now", {
+            title = song.title,
+            subtitle = (here and "Now playing · " or (song_resume > 1 and ("Carry on from " .. clock_text(song_resume) .. " · ") or "Last played · ")) .. song.artist,
+            tile = song.album or song.title,
+            selected = here,
+            highlight = here,
+        })
+        if clicked and not here then play_song(song, song_resume) end
+    end
+    if #queue == 0 then
+        ui:dummy(0, 6)
+        ui:text_disabled("Nothing up next. Search for a song and press +.")
+    end
+    for i, sg in ipairs(queue) do
+        local clicked, acted = ui:item("q" .. i, {
+            title = i .. ".  " .. sg.title,
+            subtitle = song_line(sg),
+            tile = sg.album or sg.title,
+            action = { icon = "close", tooltip = "Take it out of the queue" },
+        })
+        if acted then
+            table.remove(queue, i)
+            save_queue()
+            break
+        elseif clicked then
+            table.remove(queue, i)
+            save_queue()
+            play_song(sg, 0)
+            break
+        end
+    end
+end
+
 function on_ui(ui)
-    ui:window("Radio", { x = 380, y = 56, w = 520, h = 580, padding = false }, function()
-        ui:section({ bg = "panel", pad = 18, line = true }, function() player(ui) end)
+    ui:window("Radio", { x = 380, y = 56, w = 520, h = 640, padding = false }, function()
+        ui:section({ bg = "panel", pad = 18, line = true }, function()
+            player(ui)
+            volume_control(ui)
+        end)
+        local state, got, total, err = haulx.youtube.helper()
+        local ready = state == "ready" or state == "updating"
+        ui:section({ pad = { 18, 0 } }, function()
+            local k = ui:tabs("source", { "Radio", "YouTube Music" }, source == "radio" and 1 or 2, { style = "line" })
+            if k then
+                source = k == 1 and "radio" or "yt"
+                haulx.storage.set("source", source)
+            end
+        end)
         ui:section({ pad = { 18, 14 } }, function()
-            local k = ui:tabs("tabs", { "Favourites", "Discover", "History" }, tab)
-            if k then tab = k end
-            if tab == 2 then discover_bar(ui) end
+            if source == "radio" then
+                local t = ui:tabs("tabs", { "Favourites", "Discover", "History" }, tab)
+                if t then tab = t end
+                if tab == 2 then discover_bar(ui) end
+            elseif ready then
+                yt_bar(ui)
+            end
         end)
         ui:child("list", 0, function()
-            ui:section({ pad = { 10, 0 } }, function() list(ui) end)
+            ui:section({ pad = { (source == "yt" and not ready) and 18 or 10, 0 } }, function()
+                if source == "radio" then
+                    list(ui)
+                elseif ready then
+                    yt_list(ui)
+                else
+                    helper_card(ui, state, got, total, err)
+                end
+            end)
         end)
     end)
 end

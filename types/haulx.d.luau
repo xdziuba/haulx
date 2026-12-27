@@ -154,7 +154,7 @@ declare class Ui
 	function text_colored(self, s: string, r: number, g: number, b: number, a: number?): ()
 	function color(self, name: ThemeColor): (number, number, number, number)
 	function with_colors(self, colors: { [ThemeColor]: string }, fn: () -> ()): ()
-	function button(self, label: string): boolean
+	function button(self, label: string, opts: { primary: boolean? }?): boolean
 	function checkbox(self, label: string, value: boolean): (boolean, boolean)
 	function slider(self, label: string, value: number, min: number, max: number, format: string?): (boolean, number)
 	function progress(self, fraction: number, overlay: string?): ()
@@ -164,7 +164,7 @@ declare class Ui
 	function dummy(self, w: number, h: number): ()
 	function offset(self, dx: number, dy: number): ()
 	function section(self, opts: { bg: ThemeColor?, pad: (number | { number })?, line: boolean? }, draw: () -> ()): ()
-	function tabs(self, id: string, labels: { string }, current: number): number?
+	function tabs(self, id: string, labels: { string }, current: number, opts: { style: "line"? }?): number?
 	function chip(self, label: string, on: boolean): boolean
 	function search(self, id: string, text: string, hint: string?, opts: { width: number?, height: number?, rounding: number?, bg: string?, color: string?, muted: string?, shadow: boolean? }?): (boolean, string, boolean)
 	function at(self, x: number, y: number): ()
@@ -265,6 +265,12 @@ declare haulx: {
 		set_volume: (id: number, volume: number) -> (),
 		state: (id: number) -> (SoundState, string?),
 		info: (id: number) -> { name: string?, title: string?, type: string? }?,
+		position: (id: number) -> number,
+		seek: (id: number, seconds: number) -> (boolean, string?),
+	},
+	youtube: {
+		helper: () -> ("missing" | "getting" | "updating" | "ready" | "failed", number?, number?, string?),
+		install: () -> (),
 	},
 	keys: {
 		pressed: (name: string) -> boolean,

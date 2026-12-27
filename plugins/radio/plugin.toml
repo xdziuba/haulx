@@ -1,17 +1,18 @@
 id = "radio"
 name = "Radio"
-version = "0.1.0"
-description = "Internet radio while you drive: thousands of stations from radio-browser.info, your favourites, the song now playing, and hotkeys to switch stations."
-summary = "Internet radio with your favourites"
+version = "0.2.0"
+description = "Internet radio while you drive: thousands of stations from radio-browser.info, your favourites, the song now playing, and hotkeys to switch stations. And songs from YouTube Music: search, play, and line them up in a queue."
+summary = "Internet radio and YouTube Music"
 author = "Haulx"
 icon = "M3 7 H15 V15 H3 Z M6 7 L13 3 M6.5 9.5 a1.5 1.5 0 1 0 0.01 0 M11 10 H13 M11 12 H13"
 api = "1"
-permissions = ["net", "audio"]
+permissions = ["net", "audio", "youtube"]
 
 # Why it needs each permission, shown when the player allows them.
 [why]
 "net" = "To find stations on radio-browser.info and to play their streams."
 "audio" = "To play the station you pick."
+"youtube" = "To play songs from YouTube Music. It uses yt-dlp, a free program Haulx fetches from its GitHub page when you agree."
 
 [settings.hud]
 group = "On screen"
@@ -47,12 +48,12 @@ default = "None"
 
 [settings.key_next]
 group = "Keys"
-label = "Next favourite"
+label = "Next favourite or song"
 type = "key"
 default = "None"
 
 [settings.key_prev]
 group = "Keys"
-label = "Previous favourite"
+label = "Previous favourite or song"
 type = "key"
 default = "None"

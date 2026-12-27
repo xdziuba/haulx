@@ -22,7 +22,7 @@ it as small plugins.
 |---|---|
 | **Navigation** | Works out its own route to your job's destination, or to a place you pick, from the game's map files (your DLCs included). While you drive it shows the next turn with its lanes, a tilted 3D map with day and night colours, your speed and the limit, and when you will arrive. It can replace the game's own route advisor. You can add stops on the way and find the nearest fuel station or parking. |
 | **Autopilot** | Keeps the truck in the middle of its lane, changes lanes and takes turns along Navigation's route, sets the game's cruise control for the speed limit and slows down for corners. It stops at the end of the route. Turn the wheel and it lets go. |
-| **Radio** | Internet radio while you drive: thousands of stations from [radio-browser.info](https://www.radio-browser.info), your favourites, the song now playing, and hotkeys to change station. |
+| **Radio** | Internet radio while you drive: thousands of stations from [radio-browser.info](https://www.radio-browser.info), your favourites, the song now playing, and hotkeys to change station. And songs from YouTube Music: search, play and queue them (it fetches the free yt-dlp program when you agree). |
 
 You can turn each plugin on and off, and change its settings, in the Haulx menu.
 
