@@ -9,7 +9,8 @@ Haulx (Asphalt, Night route, Motorway, Daylight). Pick one in **Settings**.
    (*Settings › Open themes folder* opens it). The file's name, without `.toml`, is the theme's
    id: `my-theme.toml` is `my-theme`.
 2. Change its `name` and its colours.
-3. Start the game: your theme is listed in Settings next to the built-in ones.
+3. In Settings, click *Your own…* (or start the game): Haulx reads the themes folder again, and
+   your theme is listed next to the built-in ones.
 
 A theme file with the id of a built-in theme (`asphalt.toml`, for example) replaces that theme.
 If a file has a mistake, Settings shows what is wrong with it and the theme is left out.

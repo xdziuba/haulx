@@ -30,6 +30,17 @@ the one the release lists if you want to be sure.
 Copy `haulx.dll` into `<game folder>/bin/win_x64/plugins/` (make the `plugins` folder if it is not
 there), and the folders in the archive's `plugins` into `Documents/<game>/haulx/plugins/`.
 
+## Updating
+
+Haulx looks for a new release once a day, when the game starts. If it finds one, a notification
+tells you, and *See what's new* shows the release notes. **Update** downloads the release, checks
+it against its checksum and installs it. The new version starts the next time you start the game,
+and the plugins that come with Haulx are updated then too. Your own plugins and settings are not
+touched. You can turn the check off, or check now, in *Settings › Updates*.
+
+You can also update by hand: download the new release and run the installer again with the game
+closed.
+
 ## Uninstalling
 
 Close the game and run the installer with `--uninstall`, or delete `haulx.dll` from

@@ -39,6 +39,10 @@ through Proton. Run the game with **DirectX 11**.
 
 If something does not work, see [Installing and troubleshooting](docs/install.md).
 
+**Updates.** Once a day, when the game starts, Haulx checks this repository for a new release.
+If there is one, it shows you what is new and asks before installing anything. The new version
+starts with your next game start. You can turn this off in *Settings › Updates*.
+
 To uninstall, run the installer with `--uninstall`. Your plugins and settings stay in
 `Documents/<game>/haulx`; delete that folder too if you want them gone.
 
