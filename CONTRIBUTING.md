@@ -20,3 +20,9 @@ You do not need to contribute a plugin here to share it: a plugin is a folder th
 into their `plugins` folder. See [Your first plugin](docs/plugins/getting-started.md). You may say
 that a plugin is "for Haulx", but please do not present it as made or approved by the Haulx
 authors.
+
+## Logo and banner
+
+The files in `assets/` (the Socket icon, the banner and the social preview) may be used to
+link to or write about Haulx. Please don't use them for another project or in a way that
+suggests it is Haulx.

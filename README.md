@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.svg" alt="Haulx: ETS2 &amp; ATS Extended. Navigation, Autopilot, Radio and your own plugins." width="100%"></p>
+
 # Haulx
 
 **ETS2 & ATS Extended.** A plugin platform for Euro Truck Simulator 2 and American Truck
