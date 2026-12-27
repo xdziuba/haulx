@@ -25,6 +25,7 @@ what it did, with pictures: see [Testing your plugin](testing.md).
 | `name`, `version`, `description` | shown in the menu; the description on the plugin's About tab |
 | `summary` | optional one line under its name in the plugin list (else the description's first sentence) |
 | `author` | optional, shown as "by …" |
+| `warning` | optional caution the player should read first (a beta, a risk), boxed at the top of the plugin's Settings and About tabs |
 | `icon` | optional SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on your plugin's tile: in the plugin list, your windows' title bars, the dock and your notifications |
 | `color` | optional `#RRGGBB` for that tile (shading a little lighter to darker); unset, one is picked from your id |
 | `api` | `"1"` |

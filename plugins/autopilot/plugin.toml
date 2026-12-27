@@ -4,6 +4,7 @@ version = "0.5.0"
 description = "Steers the truck along the middle of its lane, changes lanes and takes turns along Navigation's route, and sets the game's cruise control for the limit and for the corners ahead. Turn the wheel and it lets go. With adaptive cruise control on in the game's settings, the game keeps the distance to the vehicle ahead."
 summary = "Keeps your lane and speed, follows the route"
 author = "Haulx"
+warning = "Beta: use it at your own risk. Autopilot can miss a turn, a sign or a vehicle, and it does not see other players. Keep your hands near the wheel and watch the road; turning the wheel takes control back at once."
 icon = "M4 16 L6.5 2 M14 16 L11.5 2 M9 3 V5.5 M9 8 V10.5 M9 13 V15.5"
 api = "1"
 permissions = ["input.steering", "input.pedals", "input.buttons"]
