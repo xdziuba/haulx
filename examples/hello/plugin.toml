@@ -1,0 +1,17 @@
+id = "hello"
+name = "Hello"
+version = "0.1.0"
+description = "A speed HUD with the limit, a small menu window, two settings and saved values. The place to start."
+api = "1"
+permissions = []
+
+[settings.unit]
+label = "Speed unit"
+type = "enum"
+values = ["km/h", "mph"]
+default = "km/h"
+
+[settings.show_hud]
+label = "Show speed HUD"
+type = "bool"
+default = true

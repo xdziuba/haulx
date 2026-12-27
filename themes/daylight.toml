@@ -1,0 +1,16 @@
+name = "Daylight"
+rounding = 8
+
+[colors]
+bg = "#F4F5F2"
+panel = "#FFFFFF"
+sel = "#E2EEE6"
+border = "#D5D9D2"
+text = "#1B1E1A"
+dim = "#565C53"
+accent = "#1F7A4D"
+on_accent = "#FFFFFF"
+ok = "#1F7A4D"
+warn = "#8A5A00"
+err = "#B3261E"
+track = "#C9CEC5"

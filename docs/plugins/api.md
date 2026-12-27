@@ -1,0 +1,326 @@
+# Plugin API reference (API 1)
+
+New to Haulx plugins? Start with [Your first plugin](getting-started.md). This page lists
+everything a plugin can use.
+
+A plugin is a folder in `Documents/<game>/haulx/plugins/<id>/` with two files:
+
+- `plugin.toml`: the manifest (see [`examples/hello/plugin.toml`](../../examples/hello/plugin.toml));
+- `main.luau`: the code, in [Luau](https://luau.org).
+
+Each plugin runs in its own Luau VM on the render thread. Changes to its files are
+picked up within a second while the game runs. An error, or one call running longer
+than 50 ms, stops only that plugin; the Plugins tab shows the error.
+
+## Manifest
+
+| key | meaning |
+|---|---|
+| `id` | same as the folder name; `a-z`, `0-9`, `_`, `-` |
+| `name`, `version`, `description` | shown in the menu; the description on the plugin's About tab |
+| `summary` | optional one line under its name in the plugin list (else the description's first sentence) |
+| `author` | optional, shown as "by …" |
+| `icon` | optional SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on your plugin's tile: in the plugin list, your windows' title bars, the dock and your notifications |
+| `color` | optional `#RRGGBB` for that tile (shading a little lighter to darker); unset, one is picked from your id |
+| `api` | `"1"` |
+| `permissions` | from `net`, `audio`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`; the player allows them when turning the plugin on, and again when a new version asks for more |
+| `[why]` | optional, why it needs each permission, by permission (`"net" = "To find stations…"`); shown when the player allows them, instead of a general line |
+| `entry` | code file, default `main.luau` |
+| `dev` | `true` for test and example plugins: hidden from the list, and not run, unless the player turns on Settings › Developer mode |
+| `[game_widgets]` | the game's own HUD widgets the plugin replaces: `hide = [...]` from `navigation`, `job`, `damage`, `finances`, `messages`, `audio`; optional `when = "<bool setting>"`. Needs `game.hud`. Haulx turns them off in the player's profiles as the game closes (the game reads them before plugins load), and back on once no running plugin asks, so a change shows from the next game start |
+| `[settings.<key>]` | a user setting on the plugin's Settings tab, in file order: `type = "bool" \| "number" \| "enum" \| "key"`, `label`, `default`; numbers need `min`/`max` and take `step` and `unit`, enums `values` (up to 3 short ones show as buttons, more as a list), keys a key name such as `"Num5"` or `"None"`; optional `group` (a heading; settings sharing it go together) and `hint` (a line under the label) |
+
+Settings get an automatic UI in the Plugins tab and are saved in `data/<id>/settings.toml`.
+
+## Callbacks (all optional, global functions)
+
+| function | when |
+|---|---|
+| `on_load()`, `on_enable()` | after the code is loaded / when turned on |
+| `on_disable()` | when turned off, reloaded or the game closes |
+| `tick(t, dt)` | every frame: `t` is telemetry (below), `dt` seconds since the last frame |
+| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"`/`"gameplay"` (`data.id`, e.g. `job.delivered`), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
+| `on_hud(ui)` | every frame: draw on the screen |
+| `on_ui(ui)` | every frame while the menu is open: draw windows |
+
+## Telemetry (`t` in `tick`)
+
+`speed` (m/s), `engine_rpm`, `gear`, `displayed_gear`, `cruise_control` (m/s), `parking_brake`,
+`input` and `effective` (`steering`, `throttle`, `brake`, `clutch`), `fuel` (l), `fuel_range` (km), `rest_stop_min` (game minutes until the driver must sleep; 0 or less: now, or fatigue is off),
+`odometer` (km), `position` `{x, y, z}`, `orientation` `{heading, pitch, roll}`, `speed_limit` (m/s),
+`nav_distance` (m), `nav_time` (s), `left_blinker`, `right_blinker`, `low_beam`, `high_beam`, `wipers`,
+`truck_wear`, `trailer_wear` (worst part, 0..1), `cargo_damage` (0..1), `paused`, `game_time_min`, `frame`,
+`job` (nil without one): `city`, `company`, `cargo`, `cargo_mass` (kg), `income` (EUR in ETS2, USD in ATS),
+`delivery_time` (game minutes, as `game_time_min`), `planned_km`.
+
+## `haulx` table
+
+- `haulx.log.info/ok/warn/error(msg)`: to the console and `logs/haulx.log` (`print` = `info`); `ok` reports something done (green, under the console's Done filter);
+- `haulx.settings.get(key)`;
+- `haulx.storage.get(key)`, `haulx.storage.set(key, value)`: booleans, numbers, strings, `nil` deletes; saved in `data/<id>/storage.toml`;
+- `haulx.game.id` (`eut2` / `ats`), `haulx.game.name`, `haulx.game.multiplayer` (TruckersMP is running).
+
+`require` is not available.
+
+## `haulx.notify`
+
+Cards top left of the screen, in the player's theme, with your plugin's name and icon:
+
+```lua
+local id = haulx.notify.show({
+    title = "Reading the map",            -- needed
+    text = "Your route is ready in a few seconds.",
+    kind = "info",                        -- info, ok, warn or error
+    progress = 0.2,                       -- 0 to 1: a bar under the text
+    actions = { "Try again", "Dismiss" }, -- up to two buttons, the first the main one
+    time = 6,                             -- seconds it stays (6; 0 until dismissed)
+})
+haulx.notify.update(id, { progress = 0.8 }) -- the same fields; false when it is gone
+haulx.notify.dismiss(id)
+```
+
+A card with `progress` stays until you dismiss it, unless you give a `time`; `progress = false`
+takes the bar away. A click on a button closes the card and calls `on_event("notification",
+{id =, action = "Try again"})`. The newest three show (the rest behind "+N more"); a plugin has at
+most five up, a new one pushing its oldest out, and turning the plugin off takes them away.
+Its dock tile counts them.
+
+## `haulx.console`
+
+```lua
+haulx.console.command("go", "drive to a city or a company", function(args)
+    -- `go Berlin Hbf` gives args = {"Berlin", "Hbf"}
+    return "Driving to " .. table.concat(args, " ") -- shown in the console; nil shows nothing
+end)
+```
+
+A command the player types in Haulx's console, while the plugin runs. The name is one lowercase
+word, not one of Haulx's own (`help`, `clear`, `plugins`, `reload`, `on`, `off`); `help` lists it
+with its help text. If two plugins take the same name, the first one listed gets it.
+
+## `haulx.input` (needs permissions)
+
+The player always wins: steering or pressing a pedal against a plugin takes the lease
+back (`input_lost` event), and it cannot be taken again until the player has been
+hands-off for 1.5 s.
+
+- `haulx.input.acquire("steering" | "pedals") -> ok, reason` (`"busy"`, `"player"`);
+  needs `input.steering` / `input.pedals`;
+- `haulx.input.release(lease)`, `haulx.input.holds(lease) -> bool`;
+- `haulx.input.steer_to(angle)`: hold the wheel at `angle`, same scale as `t.effective.steering`
+  (-1..1, positive = left); call it every `tick`;
+- `haulx.input.steer(value)`: raw device value (a rate with keyboard steering);
+- `haulx.input.pedals(throttle, brake)`: 0..1, added to the player's pedals;
+- `haulx.input.press(name)`: one-frame button press, needs `input.buttons`. Names:
+  `lblinker`, `rblinker`, `flasher4way`, `light`, `hblight`, `horn`, `airhorn`, `lighthorn`,
+  `beacon`, `wipers`, `parkingbrake`, `engine`, `cruiectrl`, `cruiectrlinc`, `cruiectrldec`,
+  `cruiectrlres`, `gearup`, `geardown`, `retarderup`, `retarderdown`, `motorbrake`, `activate`.
+
+Leases end when the plugin is turned off, reloaded or fails.
+
+## `ui` (only inside `on_hud` / `on_ui`)
+
+Sizes and positions in menu windows are in points, scaled to the player's screen as Haulx's menu
+and fonts are (about ×1.3 at 1080p); `ui:scale()` gives the pixels per point, to draw HUD alike. `ui:hud` and `ui:canvas` positions are screen pixels.
+
+`ui:window(title, [{x, y, w, h, padding = false},] fn)` (a window in the menu with Haulx's title bar:
+your plugin's tile, the title and – to put it away in the dock; the dock along the bottom of the
+menu opens it and brings it back, and a click on a window brings it to the front; `padding = false` lets `ui:section`s reach its edges), `ui:hud(id, x, y, fn, [{pivot = {px, py}, alpha =}])`
+(no frame, click-through; pivot `{1, 0}` puts its top-right corner at x, y),
+`ui:text(s)`, `ui:text_disabled(s)`, `ui:text_colored(s, color)` or `ui:text_colored(s, r, g, b, [a])`,
+`ui:button(label) -> clicked`, `ui:checkbox(label, v) -> changed, v`,
+`ui:slider(label, v, min, max, [format]) -> changed, v` (format like `"%.0f %%"`), `ui:progress(fraction, [text])`,
+`ui:separator()`, `ui:same_line([gap])`, `ui:group(fn)` (one item, to put beside another), `ui:dummy(w, h)`,
+`ui:offset(dx, dy)` (moves where the next item goes), `ui:tooltip(text)` (for the previous item),
+`ui:display_size() -> w, h`, `ui:spacing()`, `ui:text_wrapped(s)`,
+`ui:input_text(label, value, [hint]) -> changed, value, entered` (`entered`: Enter pressed),
+`ui:selectable(label, [selected]) -> clicked`, `ui:child(id, height, fn)` (scrolling region; 0 = rest of the window),
+`ui:tab_bar(id, fn)` with `ui:tab(label, fn)` inside (fn runs for the open tab),
+`ui:font("strong" | "bold" | "semi" | "medium" | "heading" | "title" | "label" | "small" | "mono", fn)`, `ui:set_next_width(w)` (negative: all but `-w`),
+`ui:align_right(width)` (next item on this line, at the right edge), `ui:text_size(s) -> w, h`,
+`ui:icon(name, [size], [color])` and `ui:icon_button(name, [{size =, primary =, color =, id =, tooltip =}]) -> clicked`
+with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
+`primary` draws the accent circle, `color` is a theme color name.
+
+Widgets in Haulx's own look:
+
+- `ui:section({bg = "panel", pad = 18 or {x, y}, line = true}, fn)`: the window's full width, with its own
+  background behind what `fn` draws and a line under it; widgets inside keep `pad` from both edges
+- `ui:tabs(id, {"A", "B"}, current) -> picked?`: full-width tabs; `current` and the result count from 1
+- `ui:chip(label, on) -> clicked`, `ui:search(id, text, [hint]) -> changed, text, entered`
+- `ui:item(id, {title =, subtitle =, tile =, selected =, highlight =, action = {icon = "heart", on =, tooltip =}}) -> clicked, action_clicked`:
+  a list row; `tile` is a name whose initials go on a coloured square
+- `ui:search(...)` takes a fifth argument for a field in another look:
+  `{width =, height =, rounding =, bg =, color =, muted =, shadow = true}` (colors as `ui:draw_rect`'s)
+- `ui:tile(text, size, [seed])` (that square on its own), `ui:badge(text, [{icon = "eq"}])`,
+  `ui:heart(on, [{size =, tooltip =}]) -> clicked`, `ui:volume(id, v, min, max, width) -> changed, v`
+
+### Colors and themes
+
+Your windows use the player's Haulx theme automatically. To match it, use the theme's
+colors by name: `bg`, `panel`, `sel`, `border`, `text`, `dim`, `accent`, `on_accent`,
+`ok`, `warn`, `err`, `track`.
+
+```lua
+ui:text_colored("Over the limit", "err")
+local r, g, b, a = ui:color("accent")
+```
+
+To use your own colors, wrap the drawing in `ui:with_colors`. Name only the colors you
+change, as `#RRGGBB` or `#RRGGBBAA`. If the player turned off "Let plugins use their own
+colors", `fn` still runs, in the theme's colors.
+
+```lua
+ui:with_colors({ accent = "#FF5500", bg = "#101010E6" }, function()
+    ui:window("My plugin", function() ... end)
+end)
+```
+
+## `haulx.http` (needs `net`)
+
+Requests run in the background; the callback runs on a later frame with
+`(res, err)`, where `res = {status, body, headers}` (header names in lower case).
+Only `http://` and `https://`; at most 8 requests in flight per plugin; bodies up to 16 MiB;
+default timeout 15 s (max 60).
+
+- `haulx.http.get(url, function(res, err) ... end)`;
+- `haulx.http.request({method =, url =, headers = {}, body =, timeout = seconds}, callback)`.
+
+## `haulx.json`
+
+`haulx.json.decode(text)` (JSON `null` becomes `nil`), `haulx.json.encode(value)`.
+
+## `haulx.audio` (needs `audio`; URLs also need `net`)
+
+- `haulx.audio.play(src, {volume = 0..2, loop = bool}) -> id`: `src` is a path inside the
+  plugin folder (forward slashes, e.g. `"sfx/ding.ogg"`) or an `http(s)` stream URL (internet radio);
+  mp3, ogg/vorbis, flac, wav, AAC/m4a files;
+- `haulx.audio.stop(id)`, `pause(id)`, `resume(id)`, `set_volume(id, v)`;
+- `haulx.audio.state(id) -> "loading" | "playing" | "paused" | "stopped" | "failed", error`;
+- `haulx.audio.info(id) -> {name, title, type}` or `nil`: for streams, the station's name,
+  the song now playing (when the station sends titles) and the content type.
+
+Streams that do not start playing within 10 s fail. Known limit: HE-AAC (most AAC radio)
+does not decode; use mp3 or ogg streams. A plugin's sounds stop when it is turned off.
+
+## `haulx.keys`
+
+Hotkeys while driving. A key counts only while the game window has focus and the Haulx
+menu is closed. Names: `haulx.keys.names()` (`Home`, `End`, `PageUp`, `PageDown`, `Pause`,
+`ScrollLock`, `F1`–`F12`, `Num0`–`Num9`, `NumAdd`, `NumSubtract`, `NumMultiply`,
+`NumDivide`, `NumDecimal`, `Insert`). The game sees the key too, so pick one it does not use.
+
+- `haulx.keys.pressed(name) -> bool`: went down this frame (call it every frame, e.g. in `tick`);
+- `haulx.keys.down(name) -> bool`: held now.
+
+Let the player choose the key with an enum setting, e.g. `values = ["None", "F9", "F10"]`.
+
+## `haulx.nav`
+
+Haulx's own navigation: at game start it reads the map from the game's files, then works
+out the route once a second: to the destination picked (below), else the active job's. Reading
+needs no permission.
+Distances and times are as the game shows them (map scale applied, game minutes).
+
+- `haulx.nav.status() -> string`: `"loading the map…"`, `"ready"`, `"ready, no job"`,
+  `"no route"`, `"off the road network"`, or why navigation is off;
+- `haulx.nav.places() -> { Place }`: every company one can drive to,
+  `{ city, city_name, company, company_name, x, z }` (tokens, display names, world position),
+  sorted by city; empty until the map is read;
+- `haulx.nav.destination()`: the destination picked, `{ city, company }`, `{ x, z }` or
+  `{ stop }`, or nil
+  (the job's then);
+- `haulx.nav.set_destination(dest)` (permission `nav.destination`): drive to `{ city, company }`
+  (tokens), to the road nearest a world point `{ x, z }`, or to the nearest fuel station or
+  parking by road, `{ stop = "fuel" }` or `{ stop = "rest" }`, in place of the job's destination;
+  nil goes back to the job's, and takes the stops away. Cleared on arrival;
+- `haulx.nav.stops()`, `haulx.nav.set_stops(list)` (permission `nav.destination`): stops on the
+  way, in the order driven: `{ x, z, name }` (a world point; `name` shown, default "Your stop") or
+  `{ city, company }` (tokens). The route goes through each in turn; one is taken off the list
+  when the truck gets there (within ~60 m). `stops()` gives `{ name, x, z }`;
+- `haulx.nav.lane([metres]) -> Lane?`: the lane the truck is in, from the game's map:
+  `offset` (metres the truck is right of its middle), `lane` (from the left, 1 the first),
+  `lanes` (how many go this way), `road` (false in an intersection) and `points`, its middle
+  from beside the truck on for about `metres` (default 60) as world `{x, z}` pairs, on into
+  the lanes that follow (along the navigation's route where they part, else the straightest).
+  With a route, where the truck's lane leaves it ahead and a lane beside stays on it, `points`
+  move over into that one and `change` is -1 (left) or 1 (right), else 0; `lane`, `lanes` and
+  `offset` are then of the lane moved into. Other traffic is not looked at. Nil before the map
+  is read or off the lanes. Cheap enough to call every `tick`;
+- `haulx.nav.ahead([metres]) -> { {x, z} }?`: the route ahead of the truck, from the point on
+  it nearest the truck, `metres` along it (default 500; world metres, the way the truck goes:
+  the middle of its side of the road), as world `{x, z}` pairs; nil without a route. A base for
+  plugins that drive or draw along the route;
+- `haulx.nav.set_options{ shortest, ferries }` (permission `nav.destination`): how routes are
+  picked: the fewest kilometres rather than the least time (default false), ferries and the
+  Channel tunnel allowed (default true);
+- `haulx.nav.route() -> Route?`: nil without a destination or a route, else
+  - `distance_km`, `time_min`: left to the destination;
+  - `rerouted_s`: seconds since the truck last left the route and a new one was worked out
+    (nil if it has not);
+  - `destination`: `{ city, company }` display names (a map point: its nearest city, company
+    `""`);
+  - `turns`: the next few turns, nearest first, always ending with `arrive`. Each is
+    `{ kind, exit, lanes, angle, distance_km }`: `kind` one of `left`, `right`, `slight_left`,
+    `slight_right`, `keep_left`, `keep_right`, `uturn`, `roundabout`, `ferry` (board a ferry or
+    the Channel tunnel's train), `via` (a stop on the way), `arrive`; `exit` the
+    roundabout exit to take (1 the first), else 0; `lanes` the lanes into the intersection
+    left to right, `{ dirs, take }` (`dirs` the ways it goes: `uturn`, `left`,
+    `slight_left`, `straight`, `slight_right`, `right`; `take` the one the route goes, or
+    nil), given only when some lanes do not go the route's way; `angle` in degrees, positive to the
+    right (of a roundabout: where its exit leads); `metres` world metres to it along the route
+    (no map scale: to drive by, where `distance_km` is what the game would show). Distances
+    count down smoothly between updates.
+
+Draw a turn with `ui:icon("turn_" .. turn.kind, size, color)`; a roundabout with
+`turn_roundabout_right`, `_straight`, `_left` or `_back`, by its angle; a ferry with `turn_ferry`.
+`ui:world_map(id, w, h, [opts]) -> {x, z}?` draws the whole map at the cursor, north up,
+dragged to pan and wheeled to zoom (`w`, `h` of 0 or less: the rest of the window less that
+much): roads (motorways only when far out), city names, the route, the truck and the
+destination picked. It returns the world point right-clicked, if one was. `opts` as `ui:nav_map`'s
+colors, plus `label` (city names), `reset = true` to put the truck in the middle again and
+`zoom` (steps in, or out when negative, as zoom buttons do). Buttons and fields drawn after it
+go over the map and take the mouse from it.
+
+`ui:nav_map(w, h, [opts])` draws a `w`×`h` map at the cursor: the roads around the truck,
+heading up, with Haulx's route on them. It draws without a job too, then roads only. `opts`:
+
+- `range`: metres across the map's height at the truck (50–400, default 250);
+- `tilt`: 0 flat (default) to 1, tilted in 3D: the top edge then reaches about three times
+  as far;
+- `rounding`: corner radius; `border`: a color, or `false` for none;
+- `truck_at`: where the truck sits, a fraction of the height from the top (0.3–0.9, default 0.7);
+- `chevrons`: `true` for white arrows along the route pointing the way;
+- `sky`: a color the far map fades into, like a horizon (tilted maps only);
+- `shadow`: a color roads cast as a shadow, so they sit above the ground (give an opaque,
+  darker ground);
+- colors (a theme color name or `#RRGGBB` / `#RRGGBBAA`): `ground`, `road`, `road_edge`,
+  `fast` and `fast_edge` (motorways), `route`, `route_edge`, `passed`, `passed_edge` (the way driven; default the route's faded), `marker`, `marker_ring`.
+  Unset ones follow the Haulx theme.
+
+### Drawing your own widget
+
+`ui:canvas(id, x, y, w, h, fn, [{scale =}])` places an invisible, click-through area on screen
+(in `on_hud`; `x`, `y`, `w`, `h` in pixels); inside `fn`, these draw at positions from its
+top-left corner in units of `scale` pixels (default 1), text and map included, so a widget can
+offer a size setting. While the menu is open, canvases are drawn under its blur and `ui:hud`
+windows are left out. Colors are
+theme color names or `#RRGGBB` / `#RRGGBBAA`; fonts `strong`, `heading`, `small`, `display`, and rounded ones (Nunito) for a style of your own: `rounded_small` (14 px), `rounded_strong` (17), `rounded_heading` (24), `rounded_display` (40).
+
+- `ui:draw_rect(x, y, w, h, color, [{rounding =, shadow = true}])`
+- `ui:draw_circle(x, y, radius, color)`
+- `ui:draw_text(x, y, text, color, [{font =, size =, align = "left"|"center"|"right", valign = "top"|"middle", max =}]) -> width` (`max`: longer text is cut with "…"):
+  `size` in pixels (the font scaled; pick a font at least that big to keep it sharp);
+  `valign = "middle"` puts the middle of capitals and digits at `y`, for numbers in circles
+- `ui:draw_icon(name, x, y, size, color)`: centred on `x`, `y`
+- `ui:draw_nav_map(x, y, w, h, [opts])`: options as `ui:nav_map`
+- `ui:draw_tile(text, x, y, size, [seed])`: the coloured square with `text`'s initials, as `ui:tile`
+- `ui:draw_path(d, x, y, size, color, [{view = 16, stroke = 1.6, fill = false}])`: an icon from an SVG
+  path (`M L H V C A Z`) drawn on a `view`×`view` grid, in a `size`×`size` box
+- `ui:text_size(text, [font], [size]) -> w, h` measures text first (with `size`: drawn at that size).
+
+In a menu window (outside `ui:canvas`) the same `ui:draw_*` calls take points from the window's
+top-left corner, so they can lay cards over a map. With them: `ui:at(x, y)` puts the next widget
+there, `ui:avail() -> w, h` gives the room left, and `ui:hit(id, x, y, w, h) -> clicked, hovered`
+is an invisible button to make a drawn card clickable. Over a `ui:world_map`, the map leaves the
+mouse to `ui:hit`s, sized `ui:search`es and `ui:cover(x, y, w, h)` (a card that is not a button).

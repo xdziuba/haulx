@@ -1,0 +1,12 @@
+id = "sound_and_web"
+name = "Sound and web"
+version = "0.1.0"
+description = "Plays a sound file from the plugin folder and an internet radio stream, and makes an HTTP request."
+api = "1"
+permissions = ["audio", "net"]
+
+[settings.stream]
+label = "Stream"
+type = "enum"
+values = ["https://ice1.somafm.com/groovesalad-128-mp3", "https://ice1.somafm.com/dronezone-128-mp3"]
+default = "https://ice1.somafm.com/groovesalad-128-mp3"

@@ -1,0 +1,12 @@
+# Built-in plugins
+
+The source of the plugins that come with Haulx. Each release installs them, so you do not need
+to copy them from here. They are also the biggest examples of the plugin API.
+
+| Plugin | Uses |
+|---|---|
+| [`navigation`](navigation) | `haulx.nav` (routes, turns, lanes), the 3D map widget, drawing its own widget with `ui:canvas`, hiding the game's widgets, console commands |
+| [`autopilot`](autopilot) | `haulx.nav.lane` and `haulx.nav.ahead` to follow the road, steering and buttons through `haulx.input`, notifications |
+| [`radio`](radio) | `haulx.http` and `haulx.json` (radio-browser.info), streams through `haulx.audio`, hotkeys, saved favourites |
+
+Changes are welcome: see [CONTRIBUTING.md](../CONTRIBUTING.md).

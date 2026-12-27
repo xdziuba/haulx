@@ -1,0 +1,97 @@
+id = "autopilot"
+name = "Autopilot"
+version = "0.5.0"
+description = "Steers the truck along the middle of its lane, changes lanes and takes turns along Navigation's route, and sets the game's cruise control for the limit and for the corners ahead. Turn the wheel and it lets go. With adaptive cruise control on in the game's settings, the game keeps the distance to the vehicle ahead."
+summary = "Keeps your lane and speed, follows the route"
+author = "Haulx"
+icon = "M4 16 L6.5 2 M14 16 L11.5 2 M9 3 V5.5 M9 8 V10.5 M9 13 V15.5"
+api = "1"
+permissions = ["input.steering", "input.pedals", "input.buttons"]
+
+# Why it needs each permission, shown when the player allows them.
+[why]
+"input.steering" = "It turns the wheel to keep you in the middle of the lane and to follow the route. Turning the wheel yourself takes control back."
+"input.pedals" = "Only to keep a slow speed in tight corners and to stop at the destination."
+"input.buttons" = "Cruise control on and off, and the indicators for lane changes and turns."
+
+[settings.key]
+group = "Controls"
+label = "Turn on and off"
+hint = "Click, then press the key you want"
+type = "key"
+default = "Num5"
+
+[settings.strength]
+group = "Steering"
+label = "Strength"
+hint = "Lower if the truck weaves, higher if it cuts corners"
+type = "number"
+min = 30
+max = 200
+step = 5
+unit = "%"
+default = 100
+
+[settings.look]
+group = "Steering"
+label = "Look ahead"
+type = "number"
+min = 0.6
+max = 2.5
+step = 0.1
+unit = "s"
+default = 1.2
+
+[settings.cruise]
+group = "Speed"
+label = "Drive the game's cruise control"
+hint = "On with autopilot, off after it"
+type = "bool"
+default = true
+
+[settings.offset]
+group = "Speed"
+label = "Over the limit by"
+type = "number"
+min = -20
+max = 20
+step = 1
+unit = "km/h"
+default = 0
+
+[settings.max]
+group = "Speed"
+label = "Never faster than"
+type = "number"
+min = 30
+max = 130
+step = 5
+unit = "km/h"
+default = 90
+
+[settings.corners]
+group = "Speed"
+label = "Corners"
+hint = "Take gentle in the rain"
+type = "enum"
+values = ["Gentle", "Normal", "Brisk"]
+default = "Normal"
+
+[settings.blinkers]
+group = "Driving"
+label = "Indicators for lane changes and turns"
+type = "bool"
+default = true
+
+[settings.arrive]
+group = "Driving"
+label = "Stop at the destination"
+hint = "Then sets the parking brake and lets go"
+type = "bool"
+default = true
+
+[settings.show_hud]
+group = "Screen"
+label = "Show its status while driving"
+type = "bool"
+default = true

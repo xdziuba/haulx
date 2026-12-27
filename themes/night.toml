@@ -1,0 +1,16 @@
+name = "Night route"
+rounding = 10
+
+[colors]
+bg = "#0D1321"
+panel = "#121A2B"
+sel = "#1C2A48"
+border = "#243352"
+text = "#E3ECF7"
+dim = "#93A7C4"
+accent = "#3DD6D0"
+on_accent = "#0D1321"
+ok = "#3DD6D0"
+warn = "#F5C451"
+err = "#FF8F98"
+track = "#2A3A5C"

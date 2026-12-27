@@ -1,0 +1,18 @@
+# Haulx theme. Copy this file to Documents/<game>/haulx/themes/<name>.toml to make your own.
+name = "Asphalt"
+# Corner radius of windows, buttons and fields, in pixels.
+rounding = 6
+
+[colors]
+bg = "#17191C"        # window background
+panel = "#1F2226"     # side panel, fields
+sel = "#2B2F35"       # selected and hovered rows
+border = "#33383E"
+text = "#E8EAED"
+dim = "#A1A7AE"       # secondary text
+accent = "#F2B705"
+on_accent = "#17191C" # text on accent-coloured buttons
+ok = "#5BD18B"
+warn = "#F2B705"
+err = "#FF7A6B"
+track = "#3A3F46"     # slider and switch tracks

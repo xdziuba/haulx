@@ -1,0 +1,25 @@
+id = "cruise_limit"
+name = "Cruise to speed limit"
+version = "0.1.0"
+description = "While cruise control is on, keeps its speed at the speed limit (plus an offset) by pressing the cruise +/- controls."
+api = "1"
+permissions = ["input.buttons"]
+
+[settings.offset]
+label = "Offset (km/h)"
+type = "number"
+min = -20
+max = 20
+default = 0
+
+[settings.max]
+label = "Never above (km/h)"
+type = "number"
+min = 30
+max = 130
+default = 90
+
+[settings.show_hud]
+label = "Show status"
+type = "bool"
+default = true

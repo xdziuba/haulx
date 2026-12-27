@@ -1,0 +1,58 @@
+id = "radio"
+name = "Radio"
+version = "0.1.0"
+description = "Internet radio while you drive: thousands of stations from radio-browser.info, your favourites, the song now playing, and hotkeys to switch stations."
+summary = "Internet radio with your favourites"
+author = "Haulx"
+icon = "M3 7 H15 V15 H3 Z M6 7 L13 3 M6.5 9.5 a1.5 1.5 0 1 0 0.01 0 M11 10 H13 M11 12 H13"
+api = "1"
+permissions = ["net", "audio"]
+
+# Why it needs each permission, shown when the player allows them.
+[why]
+"net" = "To find stations on radio-browser.info and to play their streams."
+"audio" = "To play the station you pick."
+
+[settings.hud]
+group = "On screen"
+label = "Show the song"
+type = "enum"
+values = ["When it changes", "Always", "Never"]
+default = "When it changes"
+
+[settings.hud_place]
+group = "On screen"
+label = "Position"
+type = "enum"
+values = ["Top right", "Top", "Top left"]
+default = "Top right"
+
+[settings.pause_with_game]
+group = "Playing"
+label = "Mute while the game is paused"
+type = "bool"
+default = true
+
+[settings.resume]
+group = "Playing"
+label = "Play the last station when the game starts"
+type = "bool"
+default = false
+
+[settings.key_toggle]
+group = "Keys"
+label = "Play and stop"
+type = "key"
+default = "None"
+
+[settings.key_next]
+group = "Keys"
+label = "Next favourite"
+type = "key"
+default = "None"
+
+[settings.key_prev]
+group = "Keys"
+label = "Previous favourite"
+type = "key"
+default = "None"

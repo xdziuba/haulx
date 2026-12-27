@@ -1,0 +1,13 @@
+# Examples
+
+Small plugins to read and copy. To try one, copy its folder into
+`Documents/<game>/haulx/plugins/`, then type `reload` in the Haulx console (or start the game).
+
+| Example | Shows |
+|---|---|
+| [`hello`](hello) | a HUD, a menu window, settings, saved values, game events. Start here. |
+| [`cruise_limit`](cruise_limit) | pressing the game's buttons (`input.buttons`) to keep cruise control at the speed limit |
+| [`sound_and_web`](sound_and_web) | playing a sound file and an internet stream (`audio`), an HTTP request (`net`) |
+| [`steering`](steering) | holding the wheel and driving the pedals (`input.steering`, `input.pedals`), and how the player takes over |
+
+For bigger plugins see [`plugins/`](../plugins).

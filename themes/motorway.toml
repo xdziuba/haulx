@@ -1,0 +1,16 @@
+name = "Motorway"
+rounding = 4
+
+[colors]
+bg = "#0B3C8C"
+panel = "#0A347A"
+sel = "#1652B4"
+border = "#FFFFFF99"
+text = "#FFFFFF"
+dim = "#D5E1F5"
+accent = "#FFD200"
+on_accent = "#0B2A5E"
+ok = "#8BE8AC"
+warn = "#FFD200"
+err = "#FFB8AE"
+track = "#2C5FB8"

@@ -1,0 +1,105 @@
+id = "navigation"
+name = "Navigation"
+version = "0.11.0"
+description = "Haulx works out its own route to the job's destination, or to a place you pick, from the game's map files. While you drive it shows the next turn with its lanes, a tilted map with the route, your speed and the limit, and when you will arrive. In the menu, its window has a map of the whole world to pick a destination on."
+summary = "Your route on a tilted map, turn by turn"
+author = "Haulx"
+icon = "M9 2 L15 15 L9 12 L3 15 Z"
+api = "1"
+permissions = ["game.hud", "nav.destination"]
+
+# Why it needs each permission, shown when the player allows them.
+[why]
+"game.hud" = "Its widget takes the place of the game's navigation panel, turned off from the next game start. Its settings can keep the game's panel."
+"nav.destination" = "To take you to a place or company you pick, and to a fuel station or parking when you need one."
+
+# The game's own panel bottom right; Haulx turns these off from the next game start.
+[game_widgets]
+hide = ["navigation", "job", "damage", "finances", "messages"]
+when = "replace_game_panel"
+
+[settings.display]
+group = "Widget"
+label = "Layout"
+type = "enum"
+values = ["Full", "Compact"]
+default = "Full"
+
+[settings.size]
+group = "Widget"
+label = "Size"
+type = "number"
+min = 50
+max = 150
+step = 5
+unit = "%"
+default = 80
+
+[settings.colors]
+group = "Widget"
+label = "Colors"
+hint = "Auto follows the time of day in the game"
+type = "enum"
+values = ["Auto", "Day", "Night"]
+default = "Auto"
+
+[settings.place]
+group = "Widget"
+label = "Position"
+type = "enum"
+values = ["Bottom right", "Bottom left", "Top right", "Top left"]
+default = "Bottom right"
+
+[settings.map_view]
+group = "Widget"
+label = "Map"
+type = "enum"
+values = ["3D", "Flat"]
+default = "3D"
+
+[settings.map_zoom]
+group = "Widget"
+label = "Map zoom"
+type = "enum"
+values = ["Near", "Normal", "Far"]
+default = "Normal"
+
+[settings.job_card]
+group = "Widget"
+label = "Show the job and damage"
+type = "bool"
+default = true
+
+[settings.route]
+group = "Route"
+label = "Prefer"
+type = "enum"
+values = ["Fastest", "Shortest"]
+default = "Fastest"
+
+[settings.ferries]
+group = "Route"
+label = "Ferries and the Channel tunnel"
+type = "bool"
+default = true
+
+[settings.auto_fuel]
+group = "Stops"
+label = "Fuel station when the tank runs low"
+hint = "Under 80 km of range"
+type = "bool"
+default = true
+
+[settings.auto_rest]
+group = "Stops"
+label = "Parking before you need to sleep"
+hint = "Under 1 h 30 min left"
+type = "bool"
+default = true
+
+[settings.replace_game_panel]
+group = "The game's own screen"
+label = "Replace the game's navigation panel"
+hint = "Takes effect the next time the game starts"
+type = "bool"
+default = true

@@ -1,0 +1,6 @@
+id = "steering"
+name = "Steering and pedals"
+version = "0.1.0"
+description = "Holds the wheel at an angle, drives the pedals and presses buttons, to try the input API. The player can always take over."
+api = "1"
+permissions = ["input.steering", "input.pedals", "input.buttons"]
