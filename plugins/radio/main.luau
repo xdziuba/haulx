@@ -14,6 +14,9 @@ local STARTERS = {
 }
 -- YouTube Music's own search, with its "Songs" filter.
 local YTM_SEARCH = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false"
+-- What plays after a song: its automix, songs like it.
+local YTM_NEXT = "https://music.youtube.com/youtubei/v1/next?prettyPrint=false"
+local AUTO_ADD = 5
 local YTM_CLIENT = { clientName = "WEB_REMIX", clientVersion = "1.20251201.01.00", hl = "en", gl = "US" }
 local YTM_SONGS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
 local CARD_SECONDS = 6
@@ -39,6 +42,9 @@ local song = nil -- { id =, title =, artist =, album =, len = seconds }
 local song_resume = 0 -- where the song stopped when a station took over
 local song_started, pending_seek, user_paused = false, nil, false
 local queue, played = {}, {}
+-- Automix: when the queue runs low, songs like the one playing are added (marked `auto`).
+local automix, automix_seed = true, nil
+local fetch_automix -- (seed song), below
 local last_seek, next_save = 0, 0
 -- The window: "radio" or "yt", and YouTube Music's 1 search / 2 queue.
 local source, ytab = "radio", 1
@@ -144,6 +150,7 @@ local function play_song(s, at)
     haulx.storage.set("song", haulx.json.encode(s))
     haulx.storage.set("mode", mode)
     show_card()
+    if automix and #queue < 2 then fetch_automix(s) end
 end
 
 local function next_song()
@@ -273,28 +280,93 @@ local function parse_songs(d)
     return out
 end
 
-local function yt_search(q)
-    ysearching, yerror = true, nil
-    local body = haulx.json.encode({ context = { client = YTM_CLIENT }, query = q, params = YTM_SONGS })
+-- POST `fields` to YouTube Music's `url`; callback(list) with what `parse` makes of the answer,
+-- or callback(nil, error).
+local function ytm(url, fields, parse, callback)
+    fields.context = { client = YTM_CLIENT }
     haulx.http.request({
-        url = YTM_SEARCH,
+        url = url,
         method = "POST",
         headers = { ["Content-Type"] = "application/json", Origin = "https://music.youtube.com" },
-        body = body,
+        body = haulx.json.encode(fields),
         timeout = 15,
     }, function(res, err)
-        ysearching = false
         if not res or res.status ~= 200 then
-            yerror = err or ("YouTube Music answered " .. res.status)
-            return
+            return callback(nil, err or ("YouTube Music answered " .. res.status))
         end
-        local ok, list = pcall(function() return parse_songs(haulx.json.decode(res.body)) end)
-        if ok then
-            yresults = list
-        else
-            yresults, yerror = nil, "YouTube Music sent an answer Radio does not understand"
-        end
+        local ok, list = pcall(function() return parse(haulx.json.decode(res.body)) end)
+        if ok then return callback(list) end
+        callback(nil, "YouTube Music sent an answer Radio does not understand")
     end)
+end
+
+local function yt_search(q)
+    ysearching, yerror = true, nil
+    ytm(YTM_SEARCH, { query = q, params = YTM_SONGS }, parse_songs, function(list, err)
+        ysearching = false
+        yresults, yerror = list, err
+    end)
+end
+
+-- The songs of an automix, as YouTube Music lines them up after the song it starts from.
+local function parse_next(d)
+    local out = {}
+    local tabs = d.contents.singleColumnMusicWatchNextResultsRenderer.tabbedRenderer.watchNextTabbedResultsRenderer.tabs
+    for _, it in ipairs(tabs[1].tabRenderer.content.musicQueueRenderer.content.playlistPanelRenderer.contents) do
+        local r = it.playlistPanelVideoRenderer
+        if r and r.videoId and r.title and r.title.runs then
+            local by = {}
+            for _, x in ipairs(r.longBylineText and r.longBylineText.runs or {}) do table.insert(by, x.text) end
+            -- "Artist • Album • 1978"
+            local parts = string.split(table.concat(by), " • ")
+            local len = r.lengthText and r.lengthText.runs and seconds(r.lengthText.runs[1].text) or 0
+            table.insert(out, { id = r.videoId, title = r.title.runs[1].text, artist = parts[1] or "", album = parts[2], len = len })
+        end
+    end
+    return out
+end
+
+local function heard(id)
+    if song and song.id == id then return true end
+    for _, q in ipairs(queue) do
+        if q.id == id then return true end
+    end
+    for _, p in ipairs(played) do
+        if p.id == id then return true end
+    end
+    return false
+end
+
+fetch_automix = function(seed)
+    if automix_seed == seed.id then return end
+    automix_seed = seed.id
+    ytm(YTM_NEXT, { videoId = seed.id, playlistId = "RDAMVM" .. seed.id, isAudioOnly = true }, parse_next, function(list)
+        if not list or not automix then return end
+        local added = 0
+        for _, sg in ipairs(list) do
+            if added >= AUTO_ADD then break end
+            if not heard(sg.id) then
+                sg.auto = true
+                table.insert(queue, sg)
+                added += 1
+            end
+        end
+        save_queue()
+    end)
+end
+
+local function set_automix(on)
+    automix = on
+    haulx.storage.set("automix", on)
+    if on then
+        automix_seed = nil
+        if song and #queue < 2 then fetch_automix(song) end
+    else
+        for i = #queue, 1, -1 do
+            if queue[i].auto then table.remove(queue, i) end
+        end
+        save_queue()
+    end
 end
 
 function on_enable()
@@ -306,6 +378,7 @@ function on_enable()
     station = load_json("last", nil)
     volume = haulx.storage.get("volume") or volume
     queue = load_json("queue", {})
+    automix = haulx.storage.get("automix") ~= false
     song = load_json("song", nil)
     song_resume = haulx.storage.get("song_pos") or 0
     mode = haulx.storage.get("mode") or "station"
@@ -538,11 +611,11 @@ local function song_player(ui)
             ui:same_line(8)
             ui:badge("PLAYING", { icon = "eq" })
         end
-        ui:font("title", function() ui:text(song.title) end)
+        ui:marquee("title", song.title, { font = "title" })
         if s then
             ui:text_colored(s, color)
         else
-            ui:text_disabled(song.artist .. (song.album and (" · " .. song.album) or ""))
+            ui:marquee("sub", song.artist .. (song.album and (" · " .. song.album) or ""), { color = "dim" })
         end
     end)
     if (song.len or 0) > 0 then
@@ -591,13 +664,13 @@ local function player(ui)
         else
             ui:font("label", function() ui:text_disabled("RADIO") end)
         end
-        ui:font("title", function() ui:text(song or (station and station.name) or "Nothing playing") end)
+        ui:marquee("title", song or (station and station.name) or "Nothing playing", { font = "title" })
         if not station then
             ui:text_disabled("Pick a station below.")
         elseif s then
             ui:text_colored(s, color)
         elseif artist then
-            ui:text_disabled(artist)
+            ui:marquee("sub", artist, { color = "dim" })
         else
             ui:text_disabled(title and " " or "This station does not send song titles.")
         end
@@ -737,7 +810,19 @@ end
 
 local function toggle_queued(sg)
     local i = queue_index(sg.id)
-    if i then table.remove(queue, i) else table.insert(queue, sg) end
+    if i then
+        table.remove(queue, i)
+    else
+        -- what you pick plays before the automix
+        local at = #queue + 1
+        for k, q in ipairs(queue) do
+            if q.auto then
+                at = k
+                break
+            end
+        end
+        table.insert(queue, at, { id = sg.id, title = sg.title, artist = sg.artist, album = sg.album, len = sg.len })
+    end
     save_queue()
 end
 
@@ -754,7 +839,12 @@ local function yt_bar(ui)
         for _, q in ipairs(queue) do secs += q.len or 0 end
         ui:offset(0, 10)
         ui:text_disabled(#queue .. (#queue == 1 and " song · " or " songs · ") .. math.floor(secs / 60 + 0.5) .. " min")
-        ui:align_right(84)
+        ui:align_right(130)
+        ui:offset(0, -10)
+        if ui:icon_button("infinity", { size = 38, color = automix and "accent" or "dim", tooltip = automix and "Automix is on: when the queue runs low, songs like the one playing are added" or "Automix is off" }) then
+            set_automix(not automix)
+        end
+        ui:same_line(8)
         ui:offset(0, -10)
         if ui:icon_button("shuffle", { size = 38, tooltip = "Shuffle the queue" }) and #queue > 1 then
             for i = #queue, 2, -1 do
@@ -812,9 +902,17 @@ local function yt_list(ui)
     end
     if #queue == 0 then
         ui:dummy(0, 6)
-        ui:text_disabled("Nothing up next. Search for a song and press +.")
+        ui:text_disabled(automix and song and "Automix adds songs like this one in a moment." or "Nothing up next. Search for a song and press +.")
     end
+    local labelled = false
     for i, sg in ipairs(queue) do
+        if sg.auto and not labelled then
+            labelled = true
+            ui:dummy(0, 6)
+            ui:offset(8, 0)
+            ui:font("label", function() ui:text_disabled("AUTOMIX: SONGS LIKE THESE") end)
+            ui:dummy(0, 2)
+        end
         local clicked, acted = ui:item("q" .. i, {
             title = i .. ".  " .. sg.title,
             subtitle = song_line(sg),

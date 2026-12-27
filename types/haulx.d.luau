@@ -164,6 +164,7 @@ declare class Ui
 	function dummy(self, w: number, h: number): ()
 	function offset(self, dx: number, dy: number): ()
 	function section(self, opts: { bg: ThemeColor?, pad: (number | { number })?, line: boolean? }, draw: () -> ()): ()
+	function marquee(self, id: string, text: string, opts: { font: string?, color: string?, width: number? }?): ()
 	function tabs(self, id: string, labels: { string }, current: number, opts: { style: "line"? }?): number?
 	function chip(self, label: string, on: boolean): boolean
 	function search(self, id: string, text: string, hint: string?, opts: { width: number?, height: number?, rounding: number?, bg: string?, color: string?, muted: string?, shadow: boolean? }?): (boolean, string, boolean)

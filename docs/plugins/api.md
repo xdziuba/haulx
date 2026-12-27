@@ -145,7 +145,7 @@ menu opens it and brings it back, and a click on a window brings it to the front
 `ui:font("strong" | "bold" | "semi" | "medium" | "heading" | "title" | "label" | "small" | "mono", fn)`, `ui:set_next_width(w)` (negative: all but `-w`),
 `ui:align_right(width)` (next item on this line, at the right edge), `ui:text_size(s) -> w, h`,
 `ui:icon(name, [size], [color])` and `ui:icon_button(name, [{size =, primary =, color =, id =, tooltip =}]) -> clicked`
-with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `plus`, `check`, `close`, `shuffle`, `trash`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
+with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `plus`, `check`, `close`, `shuffle`, `trash`, `infinity`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
 `primary` draws the accent circle, `color` is a theme color name.
 
 Widgets in Haulx's own look:
@@ -153,9 +153,11 @@ Widgets in Haulx's own look:
 - `ui:section({bg = "panel", pad = 18 or {x, y}, line = true}, fn)`: the window's full width (not inside another section, unless a `ui:child` is between them), with its own
   background behind what `fn` draws and a line under it; widgets inside keep `pad` from both edges
 - `ui:tabs(id, {"A", "B"}, current, [{style = "line"}]) -> picked?`: full-width tabs (`"line"`: labels over a rule, the current one underlined); `current` and the result count from 1
+- `ui:marquee(id, text, [{font =, color =, width =}])`: one line that scrolls slowly there and back when it is wider than `width` (default: the room left), e.g. a song's title
 - `ui:chip(label, on) -> clicked`, `ui:search(id, text, [hint]) -> changed, text, entered`
 - `ui:item(id, {title =, subtitle =, tile =, selected =, highlight =, action = {icon = "heart", on =, tooltip =}}) -> clicked, action_clicked`:
-  a list row; `tile` is a name whose initials go on a coloured square
+  a list row; `tile` is a name whose initials go on a coloured square; a title or subtitle too long
+  for the row ends in "…" and scrolls while the mouse is on the row
 - `ui:search(...)` takes a fifth argument for a field in another look:
   `{width =, height =, rounding =, bg =, color =, muted =, shadow = true}` (colors as `ui:draw_rect`'s)
 - `ui:tile(text, size, [seed])` (that square on its own), `ui:badge(text, [{icon = "eq"}])`,
