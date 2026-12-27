@@ -152,7 +152,14 @@ the *Luau Language Server* extension and add to `.vscode/settings.json`:
 }
 ```
 
-## 10. Sharing it
+## 10. Testing it without the game
+
+`haulx-dev`, in each release, runs your plugin outside the game: `haulx-dev run my_speed
+--scenario drive --window` drives for a minute in about a second, then lists what the plugin
+logged and any error, and saves pictures of what it drew. See
+[Testing your plugin](testing.md).
+
+## 11. Sharing it
 
 Your plugin is its folder. Zip the folder, and the player unpacks it into their `plugins`
 folder. Give it an icon and a colour in the manifest so it is easy to find in the menu and the

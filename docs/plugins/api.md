@@ -12,6 +12,11 @@ Each plugin runs in its own Luau VM on the render thread. Changes to its files a
 picked up within a second while the game runs. An error, or one call running longer
 than 50 ms, stops only that plugin; the Plugins tab shows the error.
 
+## Testing without the game
+
+`haulx-dev`, in each release for Windows and Linux, runs a plugin outside the game and reports
+what it did, with pictures: see [Testing your plugin](testing.md).
+
 ## Manifest
 
 | key | meaning |

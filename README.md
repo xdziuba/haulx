@@ -86,6 +86,13 @@ change while the game is running, Haulx reloads the plugin.
 - [`plugins/`](plugins): the source of the plugins that come with Haulx.
 - [`types/haulx.d.luau`](types/haulx.d.luau): type definitions for autocompletion in your
   editor.
+- [Testing your plugin](docs/plugins/testing.md): `haulx-dev` runs a plugin without the game
+  and shows you what it drew.
+
+**With a coding agent.** In Claude Code, `/plugin marketplace add xdziuba/haulx`, then
+`/plugin install haulx@haulx`: the agent learns the API of your Haulx version, writes the
+plugin and tests it with `haulx-dev`. Other agents can use the same skill, in
+[`agent-plugin/`](agent-plugin).
 
 ## Reporting a problem
 

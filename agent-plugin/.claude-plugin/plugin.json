@@ -1,0 +1,12 @@
+{
+  "name": "haulx",
+  "description": "Write, test and ship Haulx plugins for Euro Truck Simulator 2 and American Truck Simulator",
+  "author": {
+    "name": "xdziuba",
+    "url": "https://github.com/xdziuba/haulx"
+  },
+  "homepage": "https://github.com/xdziuba/haulx",
+  "repository": "https://github.com/xdziuba/haulx",
+  "license": "MIT",
+  "keywords": ["haulx", "ets2", "ats", "luau", "plugins"]
+}

@@ -1,0 +1,95 @@
+# Testing your plugin
+
+`haulx-dev` runs one plugin without the game. It plays telemetry from a scenario, as if you
+were driving, and then tells you what the plugin did and shows you pictures of it. It is a
+plain command-line program, so a coding agent can use it as well as you can.
+
+## Getting it
+
+Each [release](https://github.com/xdziuba/haulx/releases) has `haulx-dev-windows.exe` and
+`haulx-dev-linux`, and `SHA256SUMS.txt` to check them against. Rename it to `haulx-dev` (or
+`haulx-dev.exe`) and put it somewhere on your PATH, or next to your plugins. It does not need
+the game, or Haulx installed.
+
+## Commands
+
+| | |
+|---|---|
+| `haulx-dev new <folder>` | a plugin to start from: the folder's name is its id |
+| `haulx-dev check <folder>` | loads it and reports problems in the manifest or the code |
+| `haulx-dev run <folder>` | plays a scenario and reports what happened |
+| `haulx-dev api` | the API of this version, as `haulx.d.luau` |
+| `haulx-dev docs` | the [API reference](api.md) of this version |
+| `haulx-dev scenarios` | the built-in scenarios, and how to write one |
+
+`run` takes:
+
+- `--scenario parked|drive|job|night|<file.toml>`: what happens (default `drive`, 60 s);
+- `--shot 5,20`: pictures of the screen at these seconds (default: at the end);
+- `--window`, `--settings`: pictures of the plugin's window and of its settings page;
+- `--set key=value`: a setting, as the player would set it;
+- `--deny net,audio`: refuse permissions, to see what the player sees then;
+- `--game ats`, `--seconds 10`, `--out <folder>`, `--json`.
+
+```
+$ haulx-dev run fuel_alarm --scenario night --shot 5
+PROBLEMS  Fuel alarm (fuel_alarm), 20.0 s: failed
+
+FAILED at 0.02 s:
+  runtime error: fuel_alarm/main.luau:14: attempt to compare nil < number
+...
+```
+
+It runs at full speed: a minute of driving takes about a second. The exit status is 0 when the
+plugin ran without errors, 1 when it failed or logged an error, and 2 when the command line was
+wrong.
+
+## Scenarios
+
+A scenario is a TOML file of moments. Each `[[at]]` has a time `t` in seconds and telemetry
+fields, named and measured as in `haulx.telemetry` (`speed` in m/s, `fuel` in litres…). Numbers
+blend from one moment to the next, and the rest holds until a later moment changes it.
+
+```toml
+seconds = 30
+
+[[at]]
+t = 0
+speed = 22.0
+fuel = 40.0
+fuel_range = 120.0
+
+[[at]]
+t = 10
+fuel = 8.0
+fuel_range = 25.0
+events = ["job.delivered"]   # also "configuration:job", "paused", "started"
+press = ["F9"]               # a key, for haulx.keys
+commands = ["fuel status"]   # a console command, for haulx.console
+job = { city_name = "Szczecin", company_name = "Stokes", cargo = "Concrete stairs" }
+```
+
+`haulx-dev scenarios` prints the built-in `drive` scenario as a longer example.
+
+## What it can't do
+
+- It has no map of the game, so `haulx.nav` finds nothing.
+- The controls a plugin sends are listed in the report, but no truck moves. Test steering and
+  driving in the game.
+- `haulx.http` really goes to the internet, and `haulx.audio` really plays.
+
+So test in the game before you share a plugin: put its folder in
+`Documents/<game>/haulx/plugins/`, turn it on in the Haulx menu, and type `reload` in the
+Console after you change it.
+
+## With a coding agent
+
+The repository has a skill that teaches coding agents (Claude Code, and others that read
+`SKILL.md` skills) to write Haulx plugins and to test them with `haulx-dev`. In Claude Code:
+
+```
+/plugin marketplace add xdziuba/haulx
+/plugin install haulx@haulx
+```
+
+Then ask for the plugin you want. For other agents, see [`agent-plugin/`](../../agent-plugin).

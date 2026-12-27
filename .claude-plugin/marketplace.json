@@ -1,0 +1,17 @@
+{
+  "name": "haulx",
+  "description": "Haulx: write, test and ship plugins for Euro Truck Simulator 2 and American Truck Simulator",
+  "owner": {
+    "name": "xdziuba",
+    "url": "https://github.com/xdziuba/haulx"
+  },
+  "plugins": [
+    {
+      "name": "haulx",
+      "source": "./agent-plugin",
+      "description": "Teaches your coding agent to write Haulx plugins and to test them without the game, with haulx-dev",
+      "category": "development",
+      "tags": ["haulx", "ets2", "ats", "luau", "gaming"]
+    }
+  ]
+}
