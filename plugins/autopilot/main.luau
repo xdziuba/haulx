@@ -36,6 +36,9 @@ local STOP_SHORT = 5
 local BLINK_AHEAD = 6
 local BLINK_LEAST = 60
 local BLINK_EVERY = 0.5
+-- Where the road forks, only a way bending off by this much (degrees) is indicated: going on
+-- straight while the other way leaves is not.
+local KEEP_BENDS = 8
 local LEFT = { left = true, slight_left = true, keep_left = true, uturn = true }
 local RIGHT = { right = true, slight_right = true, keep_right = true }
 
@@ -255,7 +258,10 @@ local function indicate(t, dt, lane, route, look_m)
     local side = lane.change
     local turn = route and route.turns[1]
     if side == 0 and turn and turn.metres < look_m then
-        side = LEFT[turn.kind] and -1 or RIGHT[turn.kind] and 1 or 0
+        local keep = turn.kind == "keep_left" or turn.kind == "keep_right"
+        if not keep or math.abs(turn.angle) >= KEEP_BENDS then
+            side = LEFT[turn.kind] and -1 or RIGHT[turn.kind] and 1 or 0
+        end
     end
     if not haulx.settings.get("blinkers") then side = 0 end
     local on = t.left_blinker and -1 or t.right_blinker and 1 or 0
@@ -310,6 +316,18 @@ local function arrival(t, route)
     return straight
 end
 local lane_change = 0
+-- The last lane long enough to steer by, how long it has stood in, and how far driven since: an
+-- intersection's lanes overlap, and for a moment the one found may end just ahead (a wrong one).
+local good, held, gone = nil, 0, 0
+local HOLD = 0.8 -- s
+
+local function length(pts)
+    local l = 0
+    for i = 2, #pts do
+        l += math.sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][2] - pts[i - 1][2]) ^ 2)
+    end
+    return l
+end
 
 function tick(t, dt)
     now += dt
@@ -320,10 +338,21 @@ function tick(t, dt)
     if key ~= "None" and haulx.keys.pressed(key) then
         if on then stop("off") else end_at = nil; start() end
     end
-    if not on then return end
+    if not on then
+        good = nil
+        return
+    end
     if t.paused then return end
     local look = math.max(8, t.speed * haulx.settings.get("look"))
     local lane = haulx.nav.lane(math.max(look + 20, CORNERS_AHEAD))
+    local short = lane and #lane.points >= 2 and length(lane.points) < look + 10
+    if lane and #lane.points >= 2 and not short then
+        good, held, gone = lane, 0, 0
+    elseif good and held < HOLD then
+        held += dt
+        gone += t.speed * dt
+        lane = good
+    end
     if not lane or #lane.points < 2 then
         lost += dt
         if lost > 0.5 then stop("lane") end
@@ -331,7 +360,7 @@ function tick(t, dt)
     end
     lost = 0
     -- the aim point, in the truck's frame (map y runs south: right of heading (dx, dy) is (-dy, dx))
-    local aim = along(lane.points, look)
+    local aim = along(lane.points, look + (lane == good and gone or 0))
     local a = t.orientation[1] * 2 * math.pi
     local dx, dy = -math.sin(a), -math.cos(a)
     local vx, vy = aim[1] - t.position[1], aim[2] - t.position[3]

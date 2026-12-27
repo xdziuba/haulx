@@ -1,6 +1,6 @@
 id = "autopilot"
 name = "Autopilot"
-version = "0.5.0"
+version = "0.6.0"
 description = "Steers the truck along the middle of its lane, changes lanes and takes turns along Navigation's route, and sets the game's cruise control for the limit and for the corners ahead. Turn the wheel and it lets go. With adaptive cruise control on in the game's settings, the game keeps the distance to the vehicle ahead."
 summary = "Keeps your lane and speed, follows the route"
 author = "Haulx"
