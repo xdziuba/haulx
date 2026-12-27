@@ -216,7 +216,8 @@ does not decode; use mp3 or ogg streams. A plugin's sounds stop when it is turne
 
 Songs from YouTube play through yt-dlp, a separate free program. Haulx never ships it: it
 fetches the latest release from yt-dlp's GitHub page when your plugin calls `install()`,
-checks it against the release's checksums and keeps it in `haulx/tools/`. Ask the player
+checks it against the release's checksums and keeps it in `haulx/tools/yt-dlp/` (on Windows
+its one-folder build, which also runs under Proton). Ask the player
 first, and say that YouTube's terms do not allow playing its music outside its own apps.
 
 - `haulx.youtube.helper() -> state, got, total, err`: `state` is `"missing"`, `"getting"`
@@ -225,7 +226,8 @@ first, and say that YouTube's terms do not allow playing its music outside its o
 
 Once it is ready, `haulx.audio.play("youtube:" .. video_id)` plays the song's audio. It is
 read into memory, never written to disk; the sound is `"loading"` for a second or two while
-yt-dlp finds it. When yt-dlp fails, Haulx updates it once per session and tries again.
+yt-dlp finds it. When yt-dlp fails and it has a newer release, Haulx fetches that (once per
+session) and tries again.
 Finding songs is up to your plugin (the Radio plugin uses YouTube Music's search over
 `haulx.http`).
 
