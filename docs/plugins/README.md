@@ -40,7 +40,8 @@ JavaScript, you can read it straight away.
 - Save a file while the game runs and Haulx reloads the plugin within a second.
 
 > [!IMPORTANT]
-> Keep each call short. One call that runs longer than 50 ms stops the plugin. For anything slow,
+> Keep each call short. One call whose Luau code runs longer than 50 ms stops the plugin (time in
+> Haulx's own calls, such as drawing, hardly counts). `perf` in the console shows each plugin's cost. For anything slow,
 > such as web requests, use a callback or a [task](toolbox.md#tasks-that-wait): neither holds up
 > the game.
 

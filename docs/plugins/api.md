@@ -9,8 +9,10 @@ A plugin is a folder in `Documents/<game>/haulx/plugins/<id>/` with two files:
 - `main.luau`: the code, in [Luau](https://luau.org).
 
 Each plugin runs in its own Luau VM on the render thread. Changes to its files are
-picked up within a second while the game runs. An error, or one call running longer
-than 50 ms, stops only that plugin; the Plugins tab shows the error.
+picked up within a second while the game runs. An error, or one call whose Luau code runs
+longer than 50 ms, stops only that plugin; the Plugins tab shows the error. Time spent inside
+Haulx's own calls (drawing, the map) counts at most 1 ms each, but no call may take 2 s in all.
+`perf` in the console shows how much of each frame every plugin takes.
 
 ## Testing without the game
 
@@ -45,7 +47,7 @@ Settings get an automatic UI in the Plugins tab and are saved in `data/<id>/sett
 | `on_load()`, `on_enable()` | after the code is loaded / when turned on |
 | `on_disable()` | when turned off, reloaded or the game closes |
 | `tick(t, dt)` | every frame: `t` is telemetry (below), `dt` seconds since the last frame |
-| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"` (`data.id`: `truck`, `trailer`, `job`, `controls`, ...), `"gameplay"` (`data.id` and its values, below), `"refuel"` (`data.litres`, once the pump stops), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
+| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"` (`data.id`: `truck`, `trailer` and `trailer.0`…`trailer.9`, `job`, `controls`, ...), `"gameplay"` (`data.id` and its values, below), `"refuel"` (`data.litres`, once the pump stops), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
 | `on_hud(ui)` | every frame: draw on the screen |
 | `on_ui(ui)` | every frame while the menu is open: draw windows |
 
