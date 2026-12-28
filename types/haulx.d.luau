@@ -181,6 +181,7 @@ declare class Ui
 	function heart(self, on: boolean, opts: { size: number?, tooltip: string? }?): boolean
 	function volume(self, id: string, value: number, min: number, max: number, width: number): (boolean, number)
 	function tooltip(self, text: string): ()
+	function copy(self, text: string): ()
 	function display_size(self): (number, number)
 	function input_text(self, label: string, value: string, hint: string?): (boolean, string, boolean)
 	function selectable(self, label: string, selected: boolean?): boolean
@@ -253,6 +254,11 @@ declare haulx: {
 	http: {
 		get: (url: string, callback: (res: HttpResponse?, err: string?) -> ()) -> (),
 		request: (req: HttpRequest, callback: (res: HttpResponse?, err: string?) -> ()) -> (),
+	},
+	ws: {
+		connect: (url: string, callback: (event: "open" | "message" | "close", data: string?) -> ()) -> number,
+		send: (id: number, text: string) -> boolean,
+		close: (id: number) -> (),
 	},
 	json: {
 		decode: (text: string) -> any,

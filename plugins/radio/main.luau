@@ -45,6 +45,21 @@ local queue, played = {}, {}
 -- Automix: when the queue runs low, songs like the one playing are added (marked `auto`).
 local automix, automix_seed = true, nil
 local fetch_automix -- (seed song), below
+
+-- Listen together: rooms on Haulx's relay (services/rooms in haulx-core), one code each.
+-- Everyone plays what the room plays, on their own; the room holds what plays, where, and the queue.
+local ROOM_SERVER = "wss://haulx-rooms.xdziuba.workers.dev"
+local CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+local room = nil -- { code, ws, create, skip, joined, offline, retry_at, members, host, owner, now, queue, offset }
+local applying = false -- set while playing what the room says, so it is not sent back
+local own = nil -- the player's own radio while in a room, given back on leaving
+local me, my_name = "", "Driver"
+local view = "player" -- or "together": start or join a room
+local ltab, join_code, join_error, only_me = 1, "", nil, false
+local room_set -- (fields), below
+local function in_room() return room ~= nil and room.joined end
+local function shared() return in_room() and not applying end
+local function is_host() return in_room() and room.host == me end
 local last_seek, next_save = 0, 0
 -- The window: "radio" or "yt", and YouTube Music's 1 search / 2 queue.
 local source, ytab = "radio", 1
@@ -108,6 +123,10 @@ local function start_sound()
 end
 
 local function save_queue()
+    if in_room() then
+        if not applying then room_set({ queue = queue }) end
+        return
+    end
     haulx.storage.set("queue", haulx.json.encode(queue))
 end
 
@@ -117,6 +136,7 @@ local function song_pos()
 end
 
 local function play(st)
+    if shared() then return room_set({ now = { kind = "station", station = st } }) end
     if mode == "song" and sound then song_resume = song_pos() end
     if sound then haulx.audio.stop(sound) end
     mode, user_paused = "station", false
@@ -138,6 +158,7 @@ end
 
 -- Play `s` from `at` seconds.
 local function play_song(s, at)
+    if shared() then return room_set({ now = { kind = "song", song = s, pos = at or 0 }, queue = queue }) end
     if sound then haulx.audio.stop(sound) end
     if song and song.id ~= s.id and mode == "song" then
         table.insert(played, song)
@@ -155,15 +176,33 @@ end
 
 local function next_song()
     if queue[1] then
-        play_song(table.remove(queue, 1), 0)
-        save_queue()
+        local n = table.remove(queue, 1)
+        if not shared() then save_queue() end -- in a room, play_song sends the queue with it
+        play_song(n, 0)
+    elseif shared() then
+        room_set({ now = false })
     else
         stop()
         song_resume = 0
     end
 end
 
+-- Where the room's song is now, by the room's clock.
+local function room_pos()
+    local n = room.now
+    return n.pos + (n.paused and 0 or math.max(0, os.clock() + room.offset - n.at / 1000))
+end
+
+local function seek(to)
+    if shared() and room.now and room.now.kind == "song" then
+        room_set({ now = { kind = "song", song = room.now.song, pos = to, paused = room.now.paused } })
+    elseif sound then
+        haulx.audio.seek(sound, to)
+    end
+end
+
 local function prev_song()
+    if in_room() then return seek(0) end -- a room keeps no songs played before
     if sound and song_pos() > 4 then
         haulx.audio.seek(sound, 0)
     elseif played[1] then
@@ -183,6 +222,11 @@ local function queue_index(id)
 end
 
 local function toggle()
+    if shared() and room.now then
+        local n = room.now
+        if n.kind == "song" then return room_set({ now = { kind = "song", song = n.song, pos = room_pos(), paused = not n.paused } }) end
+        return room_set({ now = false })
+    end
     if mode == "song" and song then
         if not sound then
             play_song(song, song_resume)
@@ -338,7 +382,7 @@ local function heard(id)
 end
 
 fetch_automix = function(seed)
-    if automix_seed == seed.id then return end
+    if automix_seed == seed.id or (in_room() and not is_host()) then return end
     automix_seed = seed.id
     ytm(YTM_NEXT, { videoId = seed.id, playlistId = "RDAMVM" .. seed.id, isAudioOnly = true }, parse_next, function(list)
         if not list or not automix then return end
@@ -369,6 +413,203 @@ local function set_automix(on)
     end
 end
 
+-- ---- Listen together ----
+
+-- table.clone refuses tables from haulx.json.decode
+local function copy_list(t)
+    local out = {}
+    for i, v in ipairs(t) do out[i] = v end
+    return out
+end
+
+local function new_code()
+    local c = ""
+    for _ = 1, 6 do
+        local i = math.random(#CODE_CHARS)
+        c ..= CODE_CHARS:sub(i, i)
+    end
+    return c
+end
+
+-- "7kq-2mx" -> "7KQ2MX", or nil when it is not a room code.
+local function clean_code(text)
+    local c = string.upper((text:gsub("[%s%-]", "")))
+    if #c ~= 6 or c:find("[^" .. CODE_CHARS .. "]") then return nil end
+    return c
+end
+
+local function show_code(c) return c:sub(1, 3) .. "-" .. c:sub(4) end
+
+local function member_name(id)
+    for _, m in ipairs(room and room.members or {}) do
+        if m.id == id then return m.name end
+    end
+    return nil
+end
+
+-- "You, Kuba and Marta"
+local function members_line()
+    local names = { "You" }
+    for _, m in ipairs(room.members) do
+        if m.id ~= me then table.insert(names, m.name) end
+    end
+    if #names < 2 then return names[1] or "" end
+    return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+end
+
+room_set = function(fields)
+    fields.t = "set"
+    if not (room and room.ws and haulx.ws.send(room.ws, haulx.json.encode(fields))) then
+        haulx.notify.show({ title = "Not connected to the room", text = "Trying again in a moment.", kind = "warn", time = 4 })
+    end
+end
+
+-- Play what the room plays.
+local function apply_room()
+    queue = copy_list(room.queue)
+    local n = room.now
+    applying = true
+    if not n then
+        if sound then stop() end
+    elseif n.kind == "station" then
+        if not (mode == "station" and sound and station and station.url == n.station.url) then play(n.station) end
+    else
+        local at = room_pos()
+        if not (mode == "song" and sound and song and song.id == n.song.id) then
+            play_song(n.song, at)
+        elseif math.abs(song_pos() - at) > 3 then
+            haulx.audio.seek(sound, at)
+        end
+        if n.paused ~= user_paused and sound then
+            user_paused = n.paused
+            if n.paused then haulx.audio.pause(sound) else haulx.audio.resume(sound) end
+            if status == "playing" or status == "paused" then status = n.paused and "paused" or "playing" end
+        end
+    end
+    applying = false
+end
+
+local function leave_room(why)
+    if not room then return end
+    local was_in = room.joined
+    if room.ws then haulx.ws.close(room.ws) end
+    room = nil
+    if was_in and own then
+        stop()
+        mode, song, song_resume, station, queue = own.mode, own.song, own.song_resume, own.station, own.queue
+        haulx.storage.set("mode", mode)
+        if song then haulx.storage.set("song", haulx.json.encode(song)) end
+        if station then haulx.storage.set("last", haulx.json.encode(station)) end
+        save_queue()
+    end
+    own = nil
+    if why then haulx.notify.show({ title = why, kind = "warn", time = 6 }) end
+end
+
+local connect_room
+
+local function on_room_message(m)
+    if m.t == "welcome" then
+        if not own then
+            own = { mode = mode, song = song, song_resume = song_pos(), station = station, queue = copy_list(queue) }
+        end
+        room.made = room.made or room.create
+        room.joined, room.offline, room.create = true, false, false
+        room.members, room.host, room.owner, room.skip = m.members, m.host, m.room.owner, m.room.skip
+        room.now, room.queue, room.offset = m.room.now, m.room.queue or {}, m.at / 1000 - os.clock()
+        apply_room()
+    elseif m.t == "members" then
+        local before = {}
+        for _, x in ipairs(room.members or {}) do before[x.id] = x.name end
+        local now = {}
+        for _, x in ipairs(m.members) do
+            now[x.id] = true
+            if not before[x.id] and x.id ~= me then
+                haulx.notify.show({ title = x.name .. " joined the room", text = #m.members .. " listening now", time = 5 })
+            end
+        end
+        for id, name in pairs(before) do
+            if not now[id] and id ~= me then haulx.notify.show({ title = name .. " left the room", time = 4 }) end
+        end
+        room.members, room.host = m.members, m.host
+    elseif m.t == "state" then
+        room.now, room.queue = m.now, m.queue or {}
+        room.offset = m.at / 1000 - os.clock()
+        apply_room()
+        if m.added and m.who ~= me then
+            local up = queue_index(m.added.id) == 1 and ", up next" or ""
+            haulx.notify.show({ title = m.by .. " added a song", text = m.added.title .. " · " .. m.added.artist .. up, time = 5 })
+        end
+    elseif m.t == "error" then
+        if m.code == "taken" and room.create then
+            room.code = new_code() -- someone has that code: pick another
+            connect_room()
+        elseif m.code == "not-allowed" then
+            haulx.notify.show({
+                title = "Only " .. (member_name(room.owner) or "the room’s owner") .. " can skip in this room",
+                text = "They set it up that way. You can still add songs to the queue.",
+                kind = "warn",
+                time = 6,
+            })
+            apply_room() -- undo what was changed here
+        elseif m.code == "no-room" and room.joined then
+            leave_room("The room has closed")
+        elseif m.code == "no-room" or m.code == "full" then
+            join_error = m.code == "full" and "That room is full." or ("There’s no room " .. show_code(room.code) .. ". Check the code with whoever sent it. A room closes ten minutes after the last person leaves.")
+        else
+            print("room: " .. tostring(m.code) .. ": " .. tostring(m.text))
+        end
+    end
+end
+
+connect_room = function()
+    local r = room
+    if r.ws then haulx.ws.close(r.ws) end
+    r.ws = haulx.ws.connect(ROOM_SERVER .. "/room/" .. r.code, function(event, data)
+        if room ~= r then return end
+        if event == "open" then
+            haulx.ws.send(r.ws, haulx.json.encode({ t = "hello", id = me, name = my_name, create = r.create or nil, skip = r.skip }))
+        elseif event == "message" then
+            local ok, m = pcall(haulx.json.decode, data)
+            if ok and type(m) == "table" then on_room_message(m) end
+        elseif event == "close" then
+            r.ws = nil
+            if r.joined then
+                r.offline, r.retry_at = true, clock + 10 -- the music goes on; the room catches up
+            else
+                room = nil
+                join_error = join_error or ("Can’t reach the room server: " .. tostring(data))
+            end
+        end
+    end)
+end
+
+local function start_room()
+    join_error = nil
+    room = { code = new_code(), create = true, skip = only_me and "owner" or "everyone", members = {}, queue = {} }
+    connect_room()
+end
+
+local function join_room(code)
+    join_error = nil
+    room = { code = code, members = {}, queue = {} }
+    connect_room()
+end
+
+local function room_tick()
+    if not room then return end
+    if room.offline and room.retry_at and clock >= room.retry_at then
+        room.retry_at = clock + 10
+        connect_room()
+    end
+    -- stay with the room's song: a late start or a stall puts this player behind
+    local n = room.now
+    if room.joined and n and n.kind == "song" and mode == "song" and sound and status == "playing"
+        and song and song.id == n.song.id and not n.paused and math.abs(song_pos() - room_pos()) > 3 then
+        haulx.audio.seek(sound, room_pos())
+    end
+end
+
 function on_enable()
     favourites = load_json("favourites", nil)
     if not favourites then
@@ -383,12 +624,19 @@ function on_enable()
     song_resume = haulx.storage.get("song_pos") or 0
     mode = haulx.storage.get("mode") or "station"
     source = haulx.storage.get("source") or "radio"
+    me = haulx.storage.get("room_me") or ""
+    if me == "" then
+        for _ = 1, 16 do me ..= string.char(96 + math.random(26)) end
+        haulx.storage.set("room_me", me)
+    end
+    my_name = haulx.storage.get("room_name") or my_name
     if haulx.settings.get("resume") then
         if mode == "song" and song then play_song(song, song_resume) elseif station then play(station) end
     end
 end
 
 function on_disable()
+    leave_room()
     if mode == "song" then haulx.storage.set("song_pos", song_pos()) end
 end
 
@@ -404,7 +652,7 @@ local function song_tick()
     elseif state == "loading" then
         status = "loading"
     elseif state == "stopped" and song_started then
-        next_song() -- it ended
+        if in_room() and not is_host() then stop() else next_song() end -- it ended
     else
         haulx.notify.show({
             title = "Can’t play " .. (song and song.title or "this song"),
@@ -412,7 +660,7 @@ local function song_tick()
             kind = "error",
             time = 8,
         })
-        next_song()
+        if in_room() and not is_host() then stop() else next_song() end
     end
     if clock >= next_save and sound then
         next_save = clock + 10
@@ -445,6 +693,7 @@ function tick(t, dt)
         retry_at = nil
         start_sound()
     end
+    if clock >= next_poll then room_tick() end
     if not sound or clock < next_poll then return end
     next_poll = clock + 0.5
     if mode == "song" then return song_tick() end
@@ -516,6 +765,13 @@ end
 local CARD_W, CARD_H, CARD_PAD = 250, 50, 40
 local GLASS, SOFT = "#101215D1", "#C3C9D0"
 
+-- The HUD card's top line: in a room, the room; else `default`.
+local function hud_label(default)
+    if not in_room() then return default, SOFT end
+    if room.offline then return "RECONNECTING TO THE ROOM…", "#FF7A6B" end
+    return "ROOM " .. show_code(room.code) .. " · " .. #room.members .. " LISTENING", "#F2B705"
+end
+
 function on_hud(ui)
     local show = haulx.settings.get("hud")
     if not sound or show == "Never" then return end
@@ -538,11 +794,12 @@ function on_hud(ui)
         local tx, max = x0 + 52, CARD_W - 60
         if is_song then
             ui:draw_tile(song.album or song.title, x0 + 8, y0 + 8, 34)
-            ui:draw_text(tx, y0 + 13, "YOUTUBE MUSIC", SOFT, { font = "label", size = 10, valign = "middle", max = max })
+            local label, label_color = hud_label("YOUTUBE MUSIC")
+            ui:draw_text(tx, y0 + 13, label, label_color, { font = "label", size = 10, valign = "middle", max = max })
             local s, color = status_text()
             local line = s or song.title
             ui:draw_text(tx, y0 + 27, line, s and (({ warn = "#F2B705" })[color] or SOFT) or "#FFFFFF", { font = "bold", size = 12.5, valign = "middle", max = max })
-            ui:draw_text(tx, y0 + 40, song.artist, SOFT, { font = "small", size = 11, valign = "middle", max = max })
+            ui:draw_text(tx, y0 + 40, song.artist .. (in_room() and song.by and (" · added by " .. song.by) or ""), SOFT, { font = "small", size = 11, valign = "middle", max = max })
             if (song.len or 0) > 0 then
                 local f = math.clamp(song_pos() / song.len, 0, 1)
                 ui:draw_rect(x0 + 10, y0 + CARD_H - 3, CARD_W - 20, 2, "#FFFFFF2E", { rounding = 1 })
@@ -551,7 +808,8 @@ function on_hud(ui)
             return
         end
         ui:draw_tile(station.name, x0 + 8, y0 + 8, 34)
-        ui:draw_text(tx, y0 + 13, station.name, SOFT, { font = "label", size = 10, valign = "middle", max = max })
+        local label, label_color = hud_label(station.name)
+        ui:draw_text(tx, y0 + 13, label, label_color, { font = "label", size = 10, valign = "middle", max = max })
         local s, color = status_text()
         if s then
             -- the card is dark whatever the theme
@@ -626,9 +884,9 @@ local function song_player(ui)
         ui:same_line(12)
         local w = ui:avail()
         local changed, v = ui:volume("seek", pos, 0, song.len, w - 56)
-        if changed and sound and clock - last_seek > 0.2 then
+        if changed and sound and clock - last_seek > (in_room() and 0.6 or 0.2) then
             last_seek = clock
-            haulx.audio.seek(sound, v)
+            seek(v)
         end
         ui:same_line(12)
         ui:text_disabled(clock_text(song.len))
@@ -697,6 +955,11 @@ local function player(ui)
 end
 
 local function volume_control(ui)
+    if not room then
+        ui:align_right(222)
+        ui:offset(0, 2)
+        if ui:icon_button("people", { size = 38, tooltip = "Listen together: one station or queue with friends" }) then view = "together" end
+    end
     ui:align_right(170)
     ui:offset(0, 11)
     ui:icon("volume", 18, "dim")
@@ -805,11 +1068,16 @@ local function song_line(sg)
     local parts = { sg.artist }
     if sg.album and sg.album ~= "" then table.insert(parts, sg.album) end
     if (sg.len or 0) > 0 then table.insert(parts, clock_text(sg.len)) end
+    if in_room() and sg.by then table.insert(parts, "added by " .. (sg.by == my_name and "you" or sg.by)) end
     return table.concat(parts, " · ")
 end
 
 local function toggle_queued(sg)
     local i = queue_index(sg.id)
+    if not i and in_room() then
+        -- anyone may add; the room puts it before the automix and tells everyone
+        return room.ws and haulx.ws.send(room.ws, haulx.json.encode({ t = "add", song = { id = sg.id, title = sg.title, artist = sg.artist, album = sg.album, len = sg.len } }))
+    end
     if i then
         table.remove(queue, i)
     else
@@ -932,8 +1200,98 @@ local function yt_list(ui)
     end
 end
 
+local function room_bar(ui)
+    ui:section({ pad = { 18, 10 }, line = true }, function()
+        ui:offset(0, 4)
+        ui:icon("people", 18, room.offline and "err" or "accent")
+        ui:same_line(8)
+        ui:offset(0, -4)
+        if ui:chip("Room " .. show_code(room.code), true) then view = "together" end
+        ui:tooltip("Show the code to send your friends")
+        ui:same_line(12)
+        if room.offline then
+            ui:text_colored("Reconnecting… your music goes on", "err")
+        elseif room.joined then
+            ui:marquee("members", members_line(), { color = "dim", width = ui:avail() - 90 })
+        else
+            ui:text_disabled("Joining…")
+        end
+        ui:align_right(74)
+        ui:offset(0, -4)
+        if ui:button("Leave", {}) then leave_room() end
+    end)
+end
+
+local function together_view(ui)
+    ui:section({ bg = "panel", pad = 22, line = true }, function()
+        ui:font("title", function() ui:text("Listen together") end)
+        ui:align_right(36)
+        ui:offset(0, -6)
+        if ui:icon_button("close", { size = 36, tooltip = "Back to Radio" }) then view = "player" end
+        ui:dummy(0, 2)
+        ui:text_wrapped("Everyone in a room hears the same station or song, and shares one queue. Each of you plays it on your own: only what’s playing is shared.")
+    end)
+    ui:section({ pad = 22 }, function()
+        if in_room() then
+            ui:font("label", function() ui:text_disabled("ROOM CODE") end)
+            ui:font("display", function() ui:text(show_code(room.code)) end)
+            if ui:button("Copy code", {}) then
+                ui:copy(show_code(room.code))
+                haulx.notify.show({ title = "Room code copied", text = show_code(room.code), time = 3 })
+            end
+            ui:dummy(0, 8)
+            ui:text_wrapped("Send it to your friends on Discord or in TruckersMP chat. They open Radio, press the people button by the volume, pick Join with a code and type it in.")
+            ui:dummy(0, 8)
+            if ui:button("Go to the room", { primary = true }) then view = "player" end
+        else
+            local k = ui:tabs("ltab", { "Start a room", "Join with a code" }, ltab)
+            if k then ltab, join_error = k, nil end
+            ui:dummy(0, 10)
+            ui:font("label", function() ui:text_disabled("YOUR NAME IN THE ROOM") end)
+            ui:set_next_width(-22) -- the section's padding
+            local changed, v = ui:input_text("##name", my_name, "Driver")
+            if changed then
+                my_name = v:sub(1, 24)
+                haulx.storage.set("room_name", my_name)
+            end
+            ui:dummy(0, 10)
+            local busy = room ~= nil
+            if ltab == 1 then
+                local c, on = ui:checkbox("Only I can skip songs and clear the queue", only_me)
+                if c then only_me = on end
+                ui:dummy(0, 10)
+                if ui:button(busy and "Starting…" or "Start a room", { primary = true }) and not busy then start_room() end
+            else
+                ui:font("label", function() ui:text_disabled("ROOM CODE") end)
+                ui:set_next_width(-22)
+                local entered
+                ui:font("title", function()
+                    local _
+                    _, join_code, entered = ui:input_text("##code", join_code, "ABC-123")
+                end)
+                ui:dummy(0, 6)
+                ui:text_wrapped("What you’re playing now stops, and the room’s station or song starts. Leaving the room gives you your own radio back.")
+                ui:dummy(0, 10)
+                local code = clean_code(join_code)
+                if (ui:button(busy and "Joining…" or "Join", { primary = true }) or entered) and not busy then
+                    if code then join_room(code) else join_error = "A room code has six letters and digits, like 7KQ-2MX." end
+                end
+            end
+            if join_error then
+                ui:dummy(0, 8)
+                ui:text_colored("Couldn’t get into the room", "err")
+                ui:text_wrapped(join_error)
+            end
+        end
+        ui:dummy(0, 18)
+        ui:text_wrapped("The room server keeps only the room’s code, names, and what’s playing and queued. A room closes ten minutes after the last person leaves.")
+    end)
+end
+
 function on_ui(ui)
     ui:window("Radio", { x = 380, y = 56, w = 520, h = 640, padding = false }, function()
+        if view == "together" then return together_view(ui) end
+        if room then room_bar(ui) end
         ui:section({ bg = "panel", pad = 18, line = true }, function()
             player(ui)
             volume_control(ui)

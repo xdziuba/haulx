@@ -137,7 +137,7 @@ menu opens it and brings it back, and a click on a window brings it to the front
 `ui:button(label, [{primary = true}]) -> clicked` (with options, Haulx's own look: the accent colour when `primary`, else outlined), `ui:checkbox(label, v) -> changed, v`,
 `ui:slider(label, v, min, max, [format]) -> changed, v` (format like `"%.0f %%"`), `ui:progress(fraction, [text])`,
 `ui:separator()`, `ui:same_line([gap])`, `ui:group(fn)` (one item, to put beside another), `ui:dummy(w, h)`,
-`ui:offset(dx, dy)` (moves where the next item goes), `ui:tooltip(text)` (for the previous item),
+`ui:offset(dx, dy)` (moves where the next item goes), `ui:tooltip(text)` (for the previous item), `ui:copy(text)` (to the clipboard),
 `ui:display_size() -> w, h`, `ui:spacing()`, `ui:text_wrapped(s)`,
 `ui:input_text(label, value, [hint]) -> changed, value, entered` (`entered`: Enter pressed),
 `ui:selectable(label, [selected]) -> clicked`, `ui:child(id, height, fn)` (scrolling region; 0 = rest of the window),
@@ -145,7 +145,7 @@ menu opens it and brings it back, and a click on a window brings it to the front
 `ui:font("strong" | "bold" | "semi" | "medium" | "heading" | "title" | "label" | "small" | "mono", fn)`, `ui:set_next_width(w)` (negative: all but `-w`),
 `ui:align_right(width)` (next item on this line, at the right edge), `ui:text_size(s) -> w, h`,
 `ui:icon(name, [size], [color])` and `ui:icon_button(name, [{size =, primary =, color =, id =, tooltip =}]) -> clicked`
-with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `plus`, `check`, `close`, `shuffle`, `trash`, `infinity`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
+with icons `play`, `pause`, `stop`, `prev`, `next`, `heart`, `volume`, `search`, `plus`, `check`, `close`, `shuffle`, `trash`, `infinity`, `people`, `eq` (animated bars), `clock`, `truck`, `trailer`, `box`, and turn arrows `turn_left`, `turn_right`, `turn_slight_left`, `turn_slight_right`, `turn_keep_left`, `turn_keep_right`, `turn_uturn`, `turn_straight`, `turn_arrive`, `turn_roundabout_right`, `turn_roundabout_straight`, `turn_roundabout_left`, `turn_roundabout_back`;
 `primary` draws the accent circle, `color` is a theme color name.
 
 Widgets in Haulx's own look:
@@ -193,6 +193,18 @@ default timeout 15 s (max 60).
 
 - `haulx.http.get(url, function(res, err) ... end)`;
 - `haulx.http.request({method =, url =, headers = {}, body =, timeout = seconds}, callback)`.
+
+## `haulx.ws` (needs `net`)
+
+WebSockets, for talking to a server both ways (Radio's rooms use one). Text messages only, up to
+256 KiB each; at most 4 sockets open per plugin; they close when the plugin is turned off or reloaded.
+
+- `haulx.ws.connect(url, function(event, data) ... end) -> id`: `ws://` or `wss://`; `event` is
+  `"open"`, `"message"` (`data`: the text) or `"close"` (`data`: why, empty when you closed it);
+- `haulx.ws.send(id, text) -> ok` (false before `"open"` or after `"close"`);
+- `haulx.ws.close(id)`: no `"close"` event follows.
+
+haulx-dev waits a little for the answer to what you send, as it does for web requests.
 
 ## `haulx.json`
 

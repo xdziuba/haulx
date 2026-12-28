@@ -1,7 +1,7 @@
 id = "radio"
 name = "Radio"
-version = "0.3.0"
-description = "Internet radio while you drive: thousands of stations from radio-browser.info, your favourites, the song now playing, and hotkeys to switch stations. And songs from YouTube Music: search, play, line them up in a queue, or let automix pick songs like the one playing."
+version = "0.4.0"
+description = "Internet radio while you drive: thousands of stations from radio-browser.info, your favourites, the song now playing, and hotkeys to switch stations. And songs from YouTube Music: search, play, line them up in a queue, or let automix pick songs like the one playing. Listen together: start a room, send friends its code, and all of you hear the same station or song, with one shared queue."
 summary = "Internet radio and YouTube Music"
 author = "Haulx"
 icon = "M3 7 H15 V15 H3 Z M6 7 L13 3 M6.5 9.5 a1.5 1.5 0 1 0 0.01 0 M11 10 H13 M11 12 H13"
@@ -10,7 +10,7 @@ permissions = ["net", "audio", "youtube"]
 
 # Why it needs each permission, shown when the player allows them.
 [why]
-"net" = "To find stations on radio-browser.info and to play their streams."
+"net" = "To find stations on radio-browser.info, to play their streams, and to keep a room you listen in together in step."
 "audio" = "To play the station you pick."
 "youtube" = "To play songs from YouTube Music. It uses yt-dlp, a free program Haulx fetches from its GitHub page when you agree."
 
