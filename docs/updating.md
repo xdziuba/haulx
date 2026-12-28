@@ -4,8 +4,9 @@
 
 Once a day, when the game starts, Haulx asks GitHub whether there is a new release. If there is:
 
-1. A notification tells you. **See what's new** shows the release notes.
-2. **Update** downloads the release and checks it against its checksum.
+1. A notification tells you. **See what's new** opens the release notes in the menu.
+2. **Update** downloads the release and checks it against its checksum. **Later** asks again
+   another day, and **Skip this version** waits for the one after.
 3. The new version starts the next time you start the game. The plugins that come with Haulx
    are updated then too.
 
