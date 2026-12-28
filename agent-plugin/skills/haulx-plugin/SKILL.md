@@ -64,8 +64,8 @@ building it:
 
 | Building | Guide |
 |---|---|
-| a window in the menu: widgets, Haulx's look, fonts, theme colours | `windows.md` |
-| something drawn while driving: HUD windows, a canvas, scale, replacing a game widget | `hud.md` |
+| a window in the menu: widgets, tables, menus, drag and drop, window options, Haulx's look, fonts (its own and the plugin's), pictures, theme colours | `windows.md` |
+| something drawn while driving: HUD windows, a canvas, lines and curves, scale, the player's HUD layout, replacing a game widget | `hud.md` |
 | steering, pedals or buttons | `driving.md` |
 | anything with the route, the next turns, lanes or a destination | `navigation.md` |
 | sounds, internet radio, YouTube songs | `sound.md` |
@@ -115,7 +115,8 @@ haulx-dev run my_plugin --scenario job --shot 3,20,37 --json
 too small to read at a glance, unreadable colours, a widget over the middle of the road. Exit
 status 0 means no errors; 1 means it failed or logged an error; 2 means a wrong command line.
 
-Other options: `--set key=value` (a plugin setting), `--deny net,audio` (refuse permissions:
+Other options: `--hud-edit` (the HUD while the player arranges it: check a widget hidden at times
+still shows), `--set key=value` (a plugin setting), `--deny net,audio` (refuse permissions:
 the plugin then waits for approval and does not run), `--game ats`, `--seconds n`,
 `--out <folder>` (default `./haulx-dev-out`: the report, the pictures and `haulx.log`).
 
@@ -191,6 +192,12 @@ game:
 - Remember state with `haulx.storage` (tables too, up to 1 MB). Use `haulx.fs` only for what the
   player takes out of the game (exports such as CSV) or what is too big for storage, and
   `haulx.fs.reveal` to show them where it is.
+- Players move HUD widgets themselves. Keep each `ui:hud`/`ui:canvas` id the same between
+  versions, and while `haulx.hud_editing()` is true draw a widget that is hidden at times as a
+  placeholder, so it can be placed.
+- Pictures and fonts go in the plugin's folder (`images/`, `fonts/`), small: a picture is drawn at
+  most 2048 px a side. Ship a font only if its licence allows (the SIL Open Font License does,
+  with its licence file).
 - Tell the player what they would want to know without looking (a failure, something finished,
   a change they did not cause) with `haulx.notify`, Haulx's cards, not with text of your own on
   the HUD; not every step.

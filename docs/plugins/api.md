@@ -426,3 +426,68 @@ top-left corner, so they can lay cards over a map. With them: `ui:at(x, y)` puts
 there, `ui:avail() -> w, h` gives the room left, and `ui:hit(id, x, y, w, h) -> clicked, hovered`
 is an invisible button to make a drawn card clickable. Over a `ui:world_map`, the map leaves the
 mouse to `ui:hit`s, sized `ui:search`es and `ui:cover(x, y, w, h)` (a card that is not a button).
+
+### More widgets (`api = "2"`)
+
+- `ui:combo(label, current, items) -> changed, index` (counts from 1), `ui:radio(label, active) -> clicked`
+- `ui:input_number(label, value, [{step =, min =, max =, format =, integer = true}]) -> changed, value`
+- `ui:input_multiline(label, text, [height]) -> changed, text`
+- `ui:drag(label, value, [{speed =, min =, max =, format =}]) -> changed, value`: drag sideways to change it
+- `ui:color_edit(label, color, [{alpha = true}]) -> changed, "#RRGGBBAA"`
+- `ui:tree(label, fn, [{open = true}]) -> open`, `ui:collapsing(label, fn, [{open = true}]) -> open`:
+  `fn` runs while it is open; `ui:indent(fn, [width])`, `ui:bullet(text)`
+- `ui:disabled(on, fn)`: what `fn` draws is greyed and does nothing while `on`
+- `ui:plot(label, values, [{kind = "lines" | "bars", min =, max =, height =, overlay =}])`
+- `ui:table(id, columns, fn, [{sortable =, borders =, row_bg =, height =}]) -> column?, ascending`:
+  columns are names or `{name =, width =, stretch = true, sort = "asc" | "desc", no_sort = true}`;
+  inside `fn`, `ui:next_column()` moves to the next cell (the next row after the last) and
+  `ui:next_row()` starts a row early. With `sortable`, it returns the column the player sorts by
+  (from 1) and whether ascending, every frame; the plugin sorts its rows.
+- `ui:open_popup(id)`, then `ui:popup(id, fn)` draws it while open; `ui:context_menu(id, fn)` opens
+  on a right click on the item before it; `ui:modal(id, title, fn)` blocks the rest of the menu;
+  `ui:close_popup()` closes the one `fn` draws. Inside: `ui:menu_item(label, [{shortcut =,
+  selected =, enabled =}]) -> clicked` and `ui:menu(label, fn)` (a submenu).
+- `ui:last_item() -> {hovered, active, clicked, right_clicked, double_clicked, x, y, w, h}`: the item before
+- `ui:drag_source(kind, text)` after an item makes it draggable, carrying `text`;
+  `ui:drop_target(kind) -> text?` after an item takes what is dropped on it
+
+Drawing, as the `ui:draw_*` calls above:
+
+- `ui:draw_line(x1, y1, x2, y2, color, [thickness])`
+- `ui:draw_polyline({x1, y1, x2, y2, ...}, color, [{thickness =, closed = true, fill = true}])` (`fill`: convex shapes)
+- `ui:draw_bezier({x1, y1, cx1, cy1, cx2, cy2, x2, y2}, color, [thickness])`
+- `ui:draw_gradient(x, y, w, h, from, to, [{horizontal = true}])`
+- `ui:draw_rect(..., {outline = width})`: only the outline
+- `ui:clip(x, y, w, h, fn)`: nothing `fn` draws leaves the rectangle
+
+### Images and fonts (`api = "2"`)
+
+- `ui:image(src, w, h, [{rounding =, tint =, fit = "cover" | "contain" | "stretch"}]) -> ready`,
+  `ui:draw_image(src, x, y, w, h, [opts]) -> ready`, `ui:image_size(src) -> w, h` (nil until loaded):
+  `src` is a file in the plugin's folder (`"images/logo.png"`), one it wrote (`"files:covers/a.jpg"`)
+  or an `https://` address (needs `net`). PNG, JPEG, WebP, GIF (its first frame). It loads in the
+  background: until then nothing is drawn and the call returns false (`ui:image` keeps its space).
+  At most 2048 px a side (larger ones are scaled down), 16 MB a file; Haulx keeps up to 128 MB of
+  images for all plugins and drops those not drawn for a minute.
+- Your own fonts: wherever a font name goes (`ui:font`, `ui:draw_text`'s `font`, `ui:text_size`,
+  `ui:marquee`), `{file = "fonts/Digital.ttf", size = 28}` takes a TTF or OTF from the plugin's
+  folder (or one it wrote: `"files:x.ttf"`), 6 to 128 points. A new one draws in the default font for a frame while Haulx builds it.
+  Up to 8 files and sizes a plugin, 4 MB a file; a file ImGui cannot read is refused with an error.
+
+### Window options (`api = "2"`)
+
+`ui:window(title, opts, fn)` also takes `bar = false` (no Haulx title bar: draw your own),
+`resizable = false`, `auto_resize = true` (fits its contents), `background = false`,
+`scroll = false`, `min = {w, h}` and `max = {w, h}`. Haulx keeps where the player put each window
+and its size (by plugin and title) across game sessions; `x, y, w, h` are only the first place.
+A plugin may open several windows.
+
+### HUD layout
+
+The player arranges every plugin's `ui:hud` and `ui:canvas` with the icon on the Plugins page or
+`hud` in the console: each gets an outline with its plugin and id, a drag moves it, a double click
+puts it back where the plugin draws it, **Reset all** puts them all back. Places are kept as parts
+of the screen in `haulx.toml`; the plugin's `x, y` are used until the player moves the widget.
+`haulx.hud_editing() -> boolean` is true meanwhile: draw a widget that is hidden at times (only on
+a job, say) as a placeholder then, so the player can place it. `haulx-dev run ... --hud-edit`
+draws the HUD so.

@@ -19,10 +19,10 @@ JavaScript, you can read it straight away.
   [Callbacks and telemetry](callbacks.md)
 - **Know the truck and the job**: each wheel and trailer, temperatures, warning lights, where the
   cargo goes and what a delivery paid. [Your truck and the job](truck-and-job.md)
-- **Draw on the screen** while you drive: text, gauges, maps, anything.
-  [Drawing on the screen](hud.md)
-- **Have a window in the menu**, in the player's theme, with lists, tabs and buttons.
-  [Windows in the menu](windows.md)
+- **Draw on the screen** while you drive: text, gauges, maps, pictures, anything, and the player
+  puts it where they like. [Drawing on the screen](hud.md)
+- **Have windows in the menu**, in the player's theme: lists, tabs, tables, menus, pictures and
+  your own fonts. [Windows in the menu](windows.md)
 - **Use the route**: the next turns, the lanes, the map, and where to drive.
   [Using the route](navigation.md)
 - **Drive the truck**: steer, press pedals and buttons. [Driving the truck](driving.md)

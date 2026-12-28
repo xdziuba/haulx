@@ -1,0 +1,5 @@
+id = "ui_gallery"
+name = "UI gallery"
+version = "0.1.0"
+description = "Every widget and drawing call of API 2 in one window: copy what you need."
+api = "2"

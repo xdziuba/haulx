@@ -27,6 +27,7 @@ the game, or Haulx installed.
 - `--scenario parked|drive|job|night|<file.toml>`: what happens (default `drive`, 60 s);
 - `--shot 5,20`: pictures of the screen at these seconds (default: at the end);
 - `--window`, `--settings`: pictures of the plugin's window and of its settings page;
+- `--hud-edit`: the HUD as the player sees it while arranging it (`haulx.hud_editing()` is true);
 - `--set key=value`: a setting, as the player would set it;
 - `--deny net,audio`: refuse permissions, to see what the player sees then;
 - `--game ats`, `--seconds 10`, `--out <folder>`, `--json`.

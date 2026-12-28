@@ -249,6 +249,24 @@ type Icon = "play" | "pause" | "stop" | "prev" | "next" | "heart" | "volume" | "
 
 type Font = "strong" | "bold" | "semi" | "medium" | "heading" | "title" | "label" | "small" | "mono" | "display" | "rounded_small" | "rounded_strong" | "rounded_heading" | "rounded_display"
 
+-- API 2: a TTF or OTF file of the plugin ("fonts/x.ttf") or one it wrote ("files:x.ttf"), size in
+-- points (6 to 128). The first frame it is asked for, text draws in the default font.
+type FontFile = { file: string, size: number? }
+
+type WindowOptions = {
+	-- the first place and size, in points
+	x: number?, y: number?, w: number?, h: number?,
+	padding: boolean?,
+	-- API 2
+	bar: boolean?,          -- false: no Haulx title bar
+	resizable: boolean?,    -- default true
+	auto_resize: boolean?,  -- fits its contents
+	background: boolean?,   -- false: transparent
+	scroll: boolean?,       -- default true
+	min: { number }?,       -- {w, h}
+	max: { number }?,
+}
+
 type NavMapOptions = {
 	range: number?,
 	tilt: number?,
@@ -283,7 +301,8 @@ type NavRoute = {
 }
 
 declare class Ui
-	function window(self, title: string, a: any, b: (() -> ())?): ()  -- a: draw fn, or {x, y, w, h, padding} then draw fn
+	-- a: the draw fn, or WindowOptions then the draw fn. Haulx remembers where the player puts it.
+	function window(self, title: string, a: any, b: (() -> ())?): ()
 	function hud(self, id: string, x: number, y: number, draw: () -> (), opts: { pivot: { number }?, alpha: number? }?): ()
 	function text(self, s: string): ()
 	function text_disabled(self, s: string): ()
@@ -301,7 +320,7 @@ declare class Ui
 	function dummy(self, w: number, h: number): ()
 	function offset(self, dx: number, dy: number): ()
 	function section(self, opts: { bg: ThemeColor?, pad: (number | { number })?, line: boolean? }, draw: () -> ()): ()
-	function marquee(self, id: string, text: string, opts: { font: string?, color: string?, width: number? }?): ()
+	function marquee(self, id: string, text: string, opts: { font: (Font | FontFile)?, color: string?, width: number? }?): ()
 	function tabs(self, id: string, labels: { string }, current: number, opts: { style: "line"? }?): number?
 	function chip(self, label: string, on: boolean): boolean
 	function search(self, id: string, text: string, hint: string?, opts: { width: number?, height: number?, rounding: number?, bg: string?, color: string?, muted: string?, shadow: boolean? }?): (boolean, string, boolean)
@@ -325,23 +344,82 @@ declare class Ui
 	function child(self, id: string, height: number, draw: () -> ()): ()
 	function tab_bar(self, id: string, draw: () -> ()): ()
 	function tab(self, label: string, draw: () -> ()): ()
-	function font(self, name: Font, draw: () -> ()): ()
+	function font(self, font: Font | FontFile, draw: () -> ()): ()
 	function set_next_width(self, width: number): ()
 	function align_right(self, width: number): ()
 	function text_wrapped(self, s: string): ()
 	function spacing(self): ()
-	function text_size(self, s: string, font: Font?, size: number?): (number, number)
+	function text_size(self, s: string, font: (Font | FontFile)?, size: number?): (number, number)
 	function icon(self, name: Icon, size: number?, color: ThemeColor?): ()
 	function icon_button(self, name: Icon, opts: { size: number?, primary: boolean?, color: ThemeColor?, id: string?, tooltip: string? }?): boolean
 	function nav_map(self, w: number, h: number, opts: NavMapOptions?): ()
 	function world_map(self, id: string, w: number, h: number, opts: any?): { x: number, z: number }?
 	function canvas(self, id: string, x: number, y: number, w: number, h: number, f: () -> (), opts: { scale: number? }?): ()
-	function draw_rect(self, x: number, y: number, w: number, h: number, color: string, opts: { rounding: number?, shadow: boolean? }?): ()
+	function draw_rect(self, x: number, y: number, w: number, h: number, color: string, opts: { rounding: number?, shadow: boolean?, outline: number? }?): ()
 	function draw_circle(self, x: number, y: number, radius: number, color: string): ()
-	function draw_text(self, x: number, y: number, text: string, color: string, opts: { font: Font?, size: number?, align: ("left" | "center" | "right")?, valign: ("top" | "middle")?, max: number? }?): number
+	function draw_text(self, x: number, y: number, text: string, color: string, opts: { font: (Font | FontFile)?, size: number?, align: ("left" | "center" | "right")?, valign: ("top" | "middle")?, max: number? }?): number
 	function draw_icon(self, name: Icon, x: number, y: number, size: number, color: string): ()
 	function draw_nav_map(self, x: number, y: number, w: number, h: number, opts: NavMapOptions?): ()
+
+	-- API 2: more of ImGui
+	function combo(self, label: string, current: number, items: { string }): (boolean, number)
+	function radio(self, label: string, active: boolean): boolean
+	function input_number(self, label: string, value: number, opts: { step: number?, min: number?, max: number?, format: string?, integer: boolean? }?): (boolean, number)
+	function input_multiline(self, label: string, value: string, height: number?): (boolean, string)
+	function drag(self, label: string, value: number, opts: { speed: number?, min: number?, max: number?, format: string? }?): (boolean, number)
+	-- color as "#RRGGBB" or "#RRGGBBAA" or a theme name; returns "#RRGGBBAA"
+	function color_edit(self, label: string, color: string, opts: { alpha: boolean? }?): (boolean, string)
+	function tree(self, label: string, draw: () -> (), opts: { open: boolean? }?): boolean
+	function collapsing(self, label: string, draw: () -> (), opts: { open: boolean? }?): boolean
+	function indent(self, draw: () -> (), width: number?): ()
+	function bullet(self, text: string): ()
+	function disabled(self, on: boolean, draw: () -> ()): ()
+	function plot(self, label: string, values: { number }, opts: { kind: ("lines" | "bars")?, min: number?, max: number?, height: number?, overlay: string? }?): ()
+	-- Returns the column sorted by (1-based) and whether ascending, with sortable = true.
+	function table(self, id: string, columns: { string | TableColumn }, draw: () -> (), opts: { sortable: boolean?, borders: boolean?, row_bg: boolean?, resizable: boolean?, height: number? }?): (number?, boolean?)
+	function next_column(self): ()
+	function next_row(self): ()
+	function open_popup(self, id: string): ()
+	function close_popup(self): ()
+	function popup(self, id: string, draw: () -> ()): boolean
+	function context_menu(self, id: string, draw: () -> ()): boolean
+	function modal(self, id: string, title: string, draw: () -> ()): boolean
+	function menu_item(self, label: string, opts: { shortcut: string?, selected: boolean?, enabled: boolean? }?): boolean
+	function menu(self, label: string, draw: () -> (), enabled: boolean?): boolean
+	function last_item(self): { hovered: boolean, active: boolean, clicked: boolean, right_clicked: boolean, double_clicked: boolean, x: number, y: number, w: number, h: number }
+	function drag_source(self, kind: string, payload: string): ()
+	function drop_target(self, kind: string): string?
+
+	-- API 2: drawing
+	function draw_line(self, x1: number, y1: number, x2: number, y2: number, color: string, thickness: number?): ()
+	-- points: {x1, y1, x2, y2, ...}; fill works for convex shapes
+	function draw_polyline(self, points: { number }, color: string, opts: { thickness: number?, closed: boolean?, fill: boolean? }?): ()
+	function draw_bezier(self, points: { number }, color: string, thickness: number?): ()
+	function draw_gradient(self, x: number, y: number, w: number, h: number, from: string, to: string, opts: { horizontal: boolean? }?): ()
+	function clip(self, x: number, y: number, w: number, h: number, draw: () -> ()): ()
+
+	-- API 2: images. src: a file of the plugin ("images/logo.png"), one it wrote ("files:covers/a.jpg"),
+	-- or an https:// address (needs "net"). Returns false while it loads.
+	function image(self, src: string, w: number, h: number, opts: ImageOptions?): boolean
+	function draw_image(self, src: string, x: number, y: number, w: number, h: number, opts: ImageOptions?): boolean
+	-- Pixels, or nil until loaded.
+	function image_size(self, src: string): (number?, number?)
 end
+
+type ImageOptions = {
+	rounding: number?,
+	-- a colour the image is multiplied by, e.g. "#FFFFFF80" for half transparent
+	tint: string?,
+	fit: ("cover" | "contain" | "stretch")?,
+}
+
+type TableColumn = {
+	name: string,
+	width: number?,
+	stretch: boolean?,
+	sort: ("asc" | "desc")?,
+	no_sort: boolean?,
+}
 
 type NotifyOptions = {
 	title: string?,
@@ -401,6 +479,9 @@ declare haulx: {
 	-- The truck and trailers as the game describes them; nil / {} before the game has said.
 	truck: () -> TruckInfo?,
 	trailers: () -> { TrailerInfo },
+	-- API 2: true while the player arranges the HUD (Edit HUD layout): draw a widget that is hidden
+	-- at times as a placeholder then, so it can be placed.
+	hud_editing: () -> boolean,
 	game: {
 		id: "eut2" | "ats",
 		name: string,
