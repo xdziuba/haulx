@@ -32,7 +32,10 @@ the game, or Haulx installed.
   them (they get the permissions they ask for);
 - `--map "<game folder>"`: read the map from an installed game first, so `haulx.world` and
   `haulx.nav` answer as in the game (the scenario's `position` places the truck);
-- `--set key=value`: a setting, as the player would set it;
+- `--set key=value`: a setting, as the player would set it (a `serial_port` set to a
+  pseudo-terminal such as `/dev/pts/3` lets a script stand in for the device);
+- `--realtime`: play at the game's pace instead of as fast as possible, to open a plugin's
+  `haulx.server` page or send it UDP while it runs;
 - `--deny net,audio`: refuse permissions, to see what the player sees then;
 - `--game ats`, `--seconds 10`, `--out <folder>`, `--json`.
 

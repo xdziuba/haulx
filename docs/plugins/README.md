@@ -32,6 +32,9 @@ JavaScript, you can read it straight away.
 - **Drive the truck**: steer, press pedals and buttons. [Driving the truck](driving.md)
 - **Go online and play sound**: web requests, WebSockets, radio streams, YouTube.
   [The internet](web.md), [Sound and music](sound.md)
+- **Reach past the game**: a page for OBS or a phone, sign-in to Spotify or Twitch, Arduino
+  dashboards, motion rigs over UDP, wheel and button-box buttons, Discord status.
+  [Beyond the game](outside.md)
 - **Talk to the player and keep things**: notifications, console commands, hotkeys, saved values,
   files, timers and code in several files. [Notifications, commands, keys, storage and files](toolbox.md)
 

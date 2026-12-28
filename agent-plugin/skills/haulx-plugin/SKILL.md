@@ -72,6 +72,7 @@ building it:
 | the map: country and city, places around (fuel, parkings, companies), a route of the plugin's own, marks and lines on Haulx's maps | `map.md` |
 | sounds, internet radio, YouTube songs | `sound.md` |
 | web requests, WebSockets, JSON | `web.md` |
+| a page or WebSocket of the plugin's own (OBS, phones), opening links, hashes and random ids, sign-in with OAuth, serial devices (Arduino), UDP (motion rigs), wheel and button-box buttons, pad rumble, Discord status | `outside.md` |
 | notifications, console commands, hotkeys, storage, files, timers, tasks, `require` | `toolbox.md` |
 | callbacks, events, telemetry, logging | `callbacks.md` |
 | the truck (lights, warnings, temperatures, wheels, trailers) and the job, deliveries, fines, tolls | `truck-and-job.md` |

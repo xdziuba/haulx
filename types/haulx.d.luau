@@ -210,6 +210,21 @@ type HttpRequest = {
 	timeout: number?,
 }
 
+type ServerRequest = { method: string, path: string, query: { [string]: string }, headers: { [string]: string }, body: string }
+type ServerResponse = { status: number?, body: string?, json: any?, type: string?, headers: { [string]: string }? }
+type Server = {
+	port: number,
+	url: string,
+	lan_url: string?,
+	broadcast: (self: Server, text: string) -> number,
+	send: (self: Server, client: number, text: string) -> boolean,
+	clients: (self: Server) -> number,
+	close: (self: Server) -> (),
+}
+type CryptoFormat = "hex" | "raw" | "base64" | "base64url"
+type OAuthLogin = { auth_url: string, token_url: string, client_id: string, client_secret: string?, scopes: { string }?, port: number, params: { [string]: string }? }
+type OAuthRefresh = { token_url: string, client_id: string, client_secret: string?, refresh_token: string }
+
 type Lease = "steering" | "pedals"
 
 type Button =
@@ -518,6 +533,59 @@ declare haulx: {
 	json: {
 		decode: (text: string) -> any,
 		encode: (value: any) -> string,
+	},
+	-- API 2: the plugin's own web server (needs "server"; lan = true needs "server.lan")
+	server: {
+		listen: (opts: {
+			port: number,
+			static: string?,
+			lan: boolean?,
+			on_request: ((req: ServerRequest) -> (string | ServerResponse)?)?,
+			on_open: ((client: number) -> ())?,
+			on_message: ((client: number, text: string) -> ())?,
+			on_close: ((client: number) -> ())?,
+		}) -> Server,
+	},
+	-- API 2: opens a link after the player agrees on a notification
+	open_url: (url: string) -> (),
+	crypto: {
+		sha256: (data: string, format: CryptoFormat?) -> string,
+		hmac_sha256: (key: string, data: string, format: CryptoFormat?) -> string,
+		base64_encode: (data: string, url: boolean?) -> string,
+		base64_decode: (text: string) -> string?,
+		random_bytes: (n: number) -> string,
+		uuid: () -> string,
+	},
+	-- API 2 (needs "net"): OAuth 2 sign-in with PKCE; without a callback, inside a task, returns
+	oauth: {
+		login: ((opts: OAuthLogin, callback: (tokens: { [string]: any }?, err: string?) -> ()) -> ()) & ((opts: OAuthLogin) -> ({ [string]: any }?, string?)),
+		refresh: ((opts: OAuthRefresh, callback: (tokens: { [string]: any }?, err: string?) -> ()) -> ()) & ((opts: OAuthRefresh) -> ({ [string]: any }?, string?)),
+		redirect_uri: (port: number) -> string,
+	},
+	-- API 2 (needs "serial"): the port the player picked in a serial_port setting
+	serial: {
+		open: (setting: string, opts: { baud: number?, lines: boolean? }?, on: (event: "data" | "close", data: string) -> ()) -> (number?, string?),
+		write: (port: number, data: string) -> boolean,
+		close: (port: number) -> boolean,
+	},
+	-- API 2 (needs "udp"; other machines on the network "udp.lan")
+	udp: {
+		send: (host: string, port: number, data: string) -> boolean,
+		listen: (port: number, on: (data: string, host: string, port: number) -> (), opts: { lan: boolean? }?) -> number,
+		close: (id: number) -> boolean,
+	},
+	-- API 2 (needs "controllers"): wheels, button boxes and pads, read only
+	controllers: {
+		list: () -> { { id: string, name: string, kind: "wheel" | "pad", buttons: number, axes: number } },
+		state: (id: string) -> { buttons: { boolean }, axes: { number } }?,
+		on_button: (fn: (id: string, button: number, down: boolean) -> ()) -> (),
+		is: (setting: string, id: string, button: number) -> boolean,
+		rumble: (id: string, strength: number, seconds: number?) -> boolean,
+	},
+	-- API 2 (needs "discord"): Rich Presence through the Discord app on this computer
+	discord: {
+		presence: (activity: { app: string, details: string?, state: string?, large_image: string?, large_text: string?, start: number? }) -> (),
+		clear: () -> (),
 	},
 	audio: {
 		play: (src: string, opts: { volume: number?, loop: boolean? }?) -> number,

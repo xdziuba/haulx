@@ -60,6 +60,11 @@ Reading telemetry and drawing need no permission. The rest do:
 | `fs.assets` | reading the game's own files |
 | `game.hud` | `[game_widgets]` |
 | `nav.destination` | `haulx.nav.set_destination`, `set_stops`, `set_options` |
+| `server`, `server.lan` | `haulx.server`: a page on this computer, and for phones on the network |
+| `serial` | `haulx.serial` |
+| `udp`, `udp.lan` | `haulx.udp`: this computer, and other machines on the network |
+| `controllers` | `haulx.controllers` |
+| `discord` | `haulx.discord` |
 
 The player sees them, with your `[why]` lines, when they turn the plugin on. If a new version asks
 for more, Haulx asks again. A call without its permission fails with an error.
@@ -112,6 +117,8 @@ default = "None"
 | `number` | `min`, `max`, and optionally `step` and `unit` |
 | `enum` | `values`: up to three short ones show as buttons, more as a list |
 | `key` | a key name such as `"Num5"`, or `"None"` |
+| `serial_port` | nothing more: the player picks one of the computer's serial ports, for `haulx.serial` |
+| `controller_button` | nothing more: the player clicks it and presses a button on a wheel, button box or pad, for `haulx.controllers` |
 
 Every setting takes `label` and `default`, and optionally `group` (a heading; settings with the same
 group go together) and `hint` (a line under the label). When the player changes one, your plugin
