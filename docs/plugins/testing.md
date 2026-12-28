@@ -89,6 +89,20 @@ lights = { hazard = true }
 `haulx-dev scenarios` prints the built-in `drive` scenario as a longer example. The report lists the
 files the plugin wrote with `haulx.fs`; they are in the output folder under `data/data/<id>/files/`.
 
+## A drive from the game
+
+A scenario can also be a real drive. In the game, type `record` in the Haulx console, drive, and
+type `record` again. The drive is saved as a scenario in `Documents/<game>/haulx/recordings/`,
+a moment every half second with the game's events:
+
+```
+haulx-dev run my_plugin --scenario "…/haulx/recordings/drive-1767000000.toml"
+```
+
+Your plugin then sees the drive as it happened, as many times as you like, without driving it
+again. A recording stops by itself after two hours. It holds where you drove, so look before
+you share one.
+
 ## What it can't do
 
 - It has no map of the game, so `haulx.nav` finds nothing.
@@ -99,7 +113,9 @@ files the plugin wrote with `haulx.fs`; they are in the output folder under `dat
 
 So test in the game before you share a plugin: put its folder in
 `Documents/<game>/haulx/plugins/`, turn it on in the Haulx menu, and type `reload` in the
-Console after you change it.
+Console after you change it. With *Settings › Developer mode* on, the plugin's **About** tab
+shows what it costs per frame, its memory, timers, tasks, the events it listens to, its exports
+and its storage.
 
 ## With a coding agent
 

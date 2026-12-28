@@ -27,8 +27,8 @@ you say so. Next to it, **Check now** looks straight away. See [Update and unins
 
 ## Developer
 
-**Developer mode** shows test and example plugins, the Telemetry page, Reload, and what each
-plugin costs per frame. Leave it off unless you write plugins.
+**Developer mode** shows test and example plugins, the Telemetry page, Reload, and on each
+plugin's About tab what it costs per frame and what it holds. Leave it off unless you write plugins.
 
 **Open data folder** opens `Documents/<game>/haulx`, where your plugins, settings and logs are.
 See [Files and folders](files.md).

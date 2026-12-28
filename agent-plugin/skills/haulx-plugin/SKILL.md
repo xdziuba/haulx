@@ -124,6 +124,10 @@ using `haulx.world` or `haulx.nav`; ask the user where the game is), `--set key=
 the plugin then waits for approval and does not run), `--game ats`, `--seconds n`,
 `--out <folder>` (default `./haulx-dev-out`: the report, the pictures and `haulx.log`).
 
+`--scenario` also takes a drive the user recorded in the game (`record` in the Haulx console, then
+`record` again; the file is in `Documents/<game>/haulx/recordings/`): ask for one when a bug shows
+only on a real road.
+
 Repeat until the plugin does what the user asked in the scenarios that matter for it, without
 errors. Then say which scenarios you ran and show or describe the pictures.
 

@@ -15,6 +15,16 @@ top. Click a plugin to open its page:
 A box at the top of both tabs shows a warning the author wants you to read first, such as
 Autopilot's beta note.
 
+## Get plugins
+
+**Get plugins** lists plugins other people made. Each one is looked at before it is listed. Click
+**Install** and it lands in your plugins folder, turned off; turn it on in **Plugins**, where it
+asks for its permissions like any other. When a new version is listed, the button says
+**Update to** and its version. Your settings and what the plugin saved are kept.
+
+A plugin you put in your plugins folder yourself is never replaced by one from the list, even with
+the same name.
+
 ### Permissions
 
 A plugin can draw on screen and read the game's telemetry without asking. Anything else needs
@@ -65,4 +75,6 @@ seconds, or when you click one of its buttons. The newest three show at a time.
 ## Developer views
 
 With *Settings › Developer mode* on, the menu also shows **Telemetry** (what the game reports,
-live), test plugins, a Reload button, and how long each plugin takes per frame.
+live), test plugins, and a Reload button. A plugin's **About** tab also shows how long it takes
+per frame, its memory, its timers and tasks, the events it listens to, what it offers other plugins
+and what it keeps in storage.

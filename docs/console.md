@@ -20,6 +20,9 @@ what to send when you [report a problem](troubleshooting.md#reporting-a-problem)
 | `reload` | reads all plugins again, and finds new plugin folders |
 | `reload <plugin>` | reads one plugin again from its folder |
 | `clear` | empties the console |
+| `perf` | how long each running plugin takes per frame |
+| `hud` | lets you drag the plugins' HUD widgets where you want them |
+| `record` | records the drive for testing plugins; `record` again stops ([Testing](plugins/testing.md#a-drive-from-the-game)) |
 
 ## Plugins' commands
 
