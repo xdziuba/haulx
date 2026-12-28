@@ -56,6 +56,23 @@ Haulx): `https://raw.githubusercontent.com/xdziuba/haulx/main/types/haulx.d.luau
 `https://raw.githubusercontent.com/xdziuba/haulx/main/docs/plugins/api.md`. The working examples
 in `examples/` and the built-in plugins in `plugins/` of that repository show the API in use.
 
+The reference says what each call does. How to use a part of the API well is in the guides, one
+page a topic: `https://raw.githubusercontent.com/xdziuba/haulx/main/docs/plugins/<page>`, or
+`https://haulx.dev/docs/plugins/` to read them in a browser. Read the one for the feature before
+building it:
+
+| Building | Guide |
+|---|---|
+| a window in the menu: widgets, Haulx's look, fonts, theme colours | `windows.md` |
+| something drawn while driving: HUD windows, a canvas, scale, replacing a game widget | `hud.md` |
+| steering, pedals or buttons | `driving.md` |
+| anything with the route, the next turns, lanes or a destination | `navigation.md` |
+| sounds, internet radio, YouTube songs | `sound.md` |
+| web requests, WebSockets, JSON | `web.md` |
+| notifications, console commands, hotkeys, storage | `toolbox.md` |
+| callbacks, events, telemetry, logging | `callbacks.md` |
+| manifest keys, permissions, settings | `manifest.md` |
+
 For the user's editor, `haulx.d.luau` gives autocompletion with the Luau Language Server
 (`"luau-lsp.types.definitionFiles": ["haulx.d.luau"]` in `.vscode/settings.json`).
 
@@ -140,7 +157,8 @@ sets `odometer`, it counts up from the speed.
 ## 6. Test in the game
 
 haulx-dev cannot check everything: it has no map of the game (`haulx.nav` finds nothing), the
-controls it reports never move a truck, and `haulx.http`/`haulx.audio` really go out and play.
+controls it reports never move a truck, and `haulx.http`, `haulx.ws`, `haulx.audio` and
+`haulx.youtube` really connect, play and download (`haulx.youtube.install()` fetches yt-dlp).
 Before you call a plugin that steers, drives or uses the map done, ask the user to try it in the
 game:
 
@@ -163,6 +181,11 @@ game:
   fixed colours, so it fits the player's theme.
 - Text the player sees is in English, short, and says what happened or what to do.
 - Remember things with `haulx.storage`, never with files of your own.
+- Tell the player what they would want to know without looking (a failure, something finished,
+  a change they did not cause) with `haulx.notify`, Haulx's cards, not with text of your own on
+  the HUD; not every step.
+- A WebSocket (`haulx.ws`) or request can fail or close at any time: show it in the window and
+  try again later, never in a loop every frame.
 - Controls (`haulx.input`): take them only while the player asked for it, give them back on
   `input_lost`, and expect the player's own steering or pedals to end your hold at any moment.
 - `haulx.game.multiplayer` is true under TruckersMP: there, follow its rules on automation and
