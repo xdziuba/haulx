@@ -23,11 +23,11 @@ id = "my_speed"
 name = "My speed"
 version = "0.1.0"
 description = "Shows my speed in the corner of the screen."
-api = "1"
+api = "2"
 permissions = []
 ```
 
-`id` must be the same as the folder's name. `api = "1"` is the version of the plugin API this
+`id` must be the same as the folder's name. `api = "2"` is the version of the plugin API this
 guide describes.
 
 ## 3. Write the code
@@ -180,5 +180,5 @@ Some rules worth knowing:
 
 - Each plugin runs on its own. One call that takes longer than 50 ms stops the plugin, so keep
   `tick` and `on_hud` quick, and use `haulx.http` callbacks rather than waiting.
-- `require` is not available: a plugin is one file.
+- A bigger plugin can split its code into files: `require("./lib/name")`. See [the toolbox](toolbox.md#code-in-more-than-one-file).
 - The player always wins: if they steer or press a pedal, a plugin's hold on the controls ends.

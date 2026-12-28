@@ -13,7 +13,8 @@ one folder, `plugins/<id>/`, holding:
 
 Each plugin has its own Luau VM. Haulx calls its global functions (`tick`, `on_hud`, `on_ui`,
 `on_event`…) every frame or on events. One error, or one call over 50 ms, stops only that
-plugin. `require` is not available: a plugin is one file of code.
+plugin. Bigger plugins split their code with `require("./lib/name")` (paths from the plugin's
+folder); timers (`haulx.timer`) and tasks that wait (`haulx.task`) are in the API from API 2.
 
 The API grows with each release. **Never write a `haulx.*` call, callback, manifest key or
 telemetry field from memory.** Read them from the version the user has (step 2), and look up
@@ -41,7 +42,7 @@ each one you use.
 ## 2. Read the API of this version
 
 ```sh
-haulx-dev version              # Haulx version and API version: the manifest's api must match
+haulx-dev version              # Haulx version and API version: the manifest's api must not be newer
 haulx-dev api > haulx.d.luau   # every haulx.* call, callback and telemetry field, with types
 haulx-dev docs > haulx-api.md  # the guide: manifest keys, permissions, UI calls, colours, rules
 ```
@@ -69,8 +70,9 @@ building it:
 | anything with the route, the next turns, lanes or a destination | `navigation.md` |
 | sounds, internet radio, YouTube songs | `sound.md` |
 | web requests, WebSockets, JSON | `web.md` |
-| notifications, console commands, hotkeys, storage | `toolbox.md` |
+| notifications, console commands, hotkeys, storage, files, timers, tasks, `require` | `toolbox.md` |
 | callbacks, events, telemetry, logging | `callbacks.md` |
+| the truck (lights, warnings, temperatures, wheels, trailers) and the job, deliveries, fines, tolls | `truck-and-job.md` |
 | manifest keys, permissions, settings | `manifest.md` |
 
 For the user's editor, `haulx.d.luau` gives autocompletion with the Luau Language Server
@@ -141,6 +143,7 @@ game_time_min = 1380         # minutes since 00:00 of day one: 23:00
 t = 10
 speed = 25.0                 # numbers blend from the line before; the rest holds until changed
 events = ["job.delivered"]   # gameplay ids, "configuration:job", "paused", "started"
+# with the game's values: [{ name = "player.fined", amount = 250, offence = "speeding_camera" }]
 press = ["F9"]               # keys down for one frame (haulx.keys)
 commands = ["mycommand arg"] # console commands (haulx.console)
 job = { city_name = "Szczecin", company_name = "Stokes", cargo = "Concrete stairs", income = 16512 }
@@ -152,7 +155,10 @@ job = false                  # no job any more
 
 `position` and `orientation` are arrays (`[x, y, z]`, `[heading, pitch, roll]` in turns);
 `input`/`effective` are tables (`{ steering = 0.0, throttle = 0.3, brake = 0.0 }`). When no line
-sets `odometer`, it counts up from the speed.
+sets `odometer`, it counts up from the speed. `truck = { brand =, name =, wheels = }` sets what
+`haulx.truck()` returns (a two-axle Scania when unset), `trailers = [{ cargo_damage =, body = }]`
+the trailers, `lights`/`warnings`/`wheels` the tables of the same names. The report lists files
+written with `haulx.fs`: read them to check an export.
 
 ## 6. Test in the game
 
@@ -175,12 +181,16 @@ game:
 
 ## Rules for a good plugin
 
-- Keep each call short: no long loops per frame, no waiting. `haulx.http` answers in a callback.
+- Keep each call short: no long loops per frame, no waiting. `haulx.http` answers in a callback, or,
+  inside `haulx.task.spawn`, returns when the answer comes. Use `haulx.timer` for anything periodic
+  rather than counting `dt` in `tick`.
 - Draw while driving (`on_hud`) only what helps a driver, small and at the screen's edges; put
   everything else in the window (`on_ui`). Use the theme's colour names from the guide, not
   fixed colours, so it fits the player's theme.
 - Text the player sees is in English, short, and says what happened or what to do.
-- Remember things with `haulx.storage`, never with files of your own.
+- Remember state with `haulx.storage` (tables too, up to 1 MB). Use `haulx.fs` only for what the
+  player takes out of the game (exports such as CSV) or what is too big for storage, and
+  `haulx.fs.reveal` to show them where it is.
 - Tell the player what they would want to know without looking (a failure, something finished,
   a change they did not cause) with `haulx.notify`, Haulx's cards, not with text of your own on
   the HUD; not every step.

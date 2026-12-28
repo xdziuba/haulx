@@ -1,0 +1,15 @@
+id = "trip_log"
+name = "Trip log"
+version = "0.1.0"
+description = "A logbook of your deliveries: the route, cargo, income, fines, tolls, fuel and damage of every job, the totals of each month, and a CSV file of them to open in a spreadsheet."
+summary = "Every delivery, with income and costs"
+author = "Haulx"
+icon = "M4 2 H13 L15 4 V16 H4 Z M7 6 H12 M7 9 H12 M7 12 H10"
+api = "2"
+permissions = []
+
+[settings.notify]
+group = "Notifications"
+label = "Sum up each delivery"
+type = "bool"
+default = true

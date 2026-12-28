@@ -1,6 +1,7 @@
-# Notifications, commands, keys and storage
+# Notifications, commands, keys, storage and files
 
-Small parts most plugins need sooner or later.
+Small parts most plugins need sooner or later. Further down: code in more than one file, timers,
+tasks that wait, and files of your own.
 
 ## Notifications
 
@@ -73,9 +74,78 @@ haulx.storage.set("best", 1234)
 haulx.storage.set("best", nil)  -- deletes it
 ```
 
-Booleans, numbers and strings, kept in `data/<id>/storage.toml` between sessions. For a table, store
-it as JSON: `haulx.storage.set("list", haulx.json.encode(list))`.
+Booleans, numbers, strings and tables of them, kept in `data/<id>/storage.toml` between sessions,
+at most 1 MB a plugin:
+
+```lua
+haulx.storage.set("trip", { km = 512, stops = { "Kiel", "Berlin" } })
+local trip = haulx.storage.get("trip")   -- the same table back
+```
 
 > [!NOTE]
 > Settings and storage are different: settings are what the player chooses on your Settings tab
 > (`haulx.settings.get`), storage is what your code remembers.
+
+## Code in more than one file
+
+```lua
+-- main.luau
+local fmt = require("./lib/format")
+print(fmt.km(2500))
+
+-- lib/format.luau
+local M = {}
+function M.km(m) return ("%.1f km"):format(m / 1000) end
+return M
+```
+
+Paths start with `./` and are relative to the plugin's folder; `.luau` may be left out. Each file runs
+once, and every `require` of it gets the same value. Saving any file of the plugin reloads it.
+
+## Timers
+
+```lua
+local id = haulx.timer.every(30, save)               -- every 30 s
+haulx.timer.after(5, function() print("later") end)  -- once, in 5 s
+haulx.timer.after(60, rest, { game = true })         -- 60 s of play, not counting pauses
+haulx.timer.cancel(id)
+```
+
+## Tasks that wait
+
+A task is a function that can stop and go on later without holding up the game:
+
+```lua
+haulx.task.spawn(function()
+    local res, err = haulx.http.get("https://example.com/rates.json")   -- no callback: waits
+    if not res then return haulx.log.warn(err) end
+    rates = haulx.json.decode(res.body)
+    haulx.task.wait(2)                                                  -- seconds
+    print("two seconds later")
+end)
+```
+
+`haulx.task.wait` and `haulx.http` without a callback work only inside a task.
+
+> [!NOTE]
+> Timers and tasks run each frame just before `tick`, and all of them together get the same 50 ms
+> as any other call. An error in one stops the plugin, with the line it happened on. They end with
+> the plugin: turning it off or saving a file clears them.
+
+## Files
+
+A plugin can keep files of its own in `data/<id>/files/`: exports, logs, anything too big for
+storage. No permission is needed, because a plugin reaches only its own folder (at most 100 MB).
+
+```lua
+haulx.fs.write("trips/2026-12.csv", "date,km\n")     -- folders are made as needed
+haulx.fs.append("trips/2026-12.csv", "28 Dec,512\n")
+local text = haulx.fs.read("trips/2026-12.csv")        -- nil when it is missing
+for _, name in haulx.fs.list("trips") do print(name) end   -- folders end with "/"
+haulx.fs.exists("trips/2026-12.csv")
+haulx.fs.remove("trips/old.csv")
+haulx.fs.reveal("trips")                               -- opens the folder for the player
+```
+
+Paths use `/` and stay inside the folder: `..` and drive letters are errors. The
+[Trip log](../../examples/trip_log) example writes a CSV file a month and opens the folder from a button.

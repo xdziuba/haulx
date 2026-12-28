@@ -1,4 +1,4 @@
-# Plugin API reference (API 1)
+# Plugin API reference (API 2)
 
 New to Haulx plugins? Start with [Your first plugin](getting-started.md). This page lists
 everything a plugin can use.
@@ -28,7 +28,7 @@ what it did, with pictures: see [Testing your plugin](testing.md).
 | `warning` | optional caution the player should read first (a beta, a risk), boxed at the top of the plugin's Settings and About tabs |
 | `icon` | optional SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on your plugin's tile: in the plugin list, your windows' title bars, the dock and your notifications |
 | `color` | optional `#RRGGBB` for that tile (shading a little lighter to darker); unset, one is picked from your id |
-| `api` | `"1"` |
+| `api` | `"2"` (plugins made for `"1"` still run) |
 | `permissions` | from `net`, `audio`, `youtube`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`; the player allows them when turning the plugin on, and again when a new version asks for more |
 | `[why]` | optional, why it needs each permission, by permission (`"net" = "To find stations…"`); shown when the player allows them, instead of a general line |
 | `entry` | code file, default `main.luau` |
@@ -45,9 +45,19 @@ Settings get an automatic UI in the Plugins tab and are saved in `data/<id>/sett
 | `on_load()`, `on_enable()` | after the code is loaded / when turned on |
 | `on_disable()` | when turned off, reloaded or the game closes |
 | `tick(t, dt)` | every frame: `t` is telemetry (below), `dt` seconds since the last frame |
-| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"`/`"gameplay"` (`data.id`, e.g. `job.delivered`), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
+| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"` (`data.id`: `truck`, `trailer`, `job`, `controls`, ...), `"gameplay"` (`data.id` and its values, below), `"refuel"` (`data.litres`, once the pump stops), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
 | `on_hud(ui)` | every frame: draw on the screen |
 | `on_ui(ui)` | every frame while the menu is open: draw windows |
+
+Gameplay events carry what the game says about them:
+
+| `data.id` | values |
+|---|---|
+| `job.delivered` | `revenue`, `xp`, `cargo_damage` (0..1), `distance_km`, `delivery_min` (game minutes it took), `auto_parked`, `auto_loaded` |
+| `job.cancelled` | `penalty` |
+| `player.fined` | `amount`, `offence` (the game's id: `speeding_camera`, `red_signal`, `hard_shoulder_violation`, `damaged_vehicle_usage`, ...) |
+| `player.tollgate.paid` | `amount` |
+| `player.use.ferry`, `player.use.train` | `amount`, `from`, `from_name`, `to`, `to_name` |
 
 ## Telemetry (`t` in `tick`)
 
@@ -57,16 +67,63 @@ Settings get an automatic UI in the Plugins tab and are saved in `data/<id>/sett
 `nav_distance` (m), `nav_time` (s), `left_blinker`, `right_blinker`, `low_beam`, `high_beam`, `wipers`,
 `truck_wear`, `trailer_wear` (worst part, 0..1), `cargo_damage` (0..1), `paused`, `game_time_min`, `frame`,
 `job` (nil without one): `city`, `company`, `cargo`, `cargo_mass` (kg), `income` (EUR in ETS2, USD in ATS),
-`delivery_time` (game minutes, as `game_time_min`), `planned_km`.
+`delivery_time` (game minutes, as `game_time_min`), `planned_km`, `source_city`, `source_company` (where it was
+picked up), the game's ids `city_id`, `company_id`, `source_city_id`, `source_company_id`, `cargo_id`,
+`units` and `unit_mass` (kg), `loaded`, `market` (`cargo_market`, `freight_market`, `external_contracts`,
+`quick_job`, ...), `special`.
+
+The truck: `engine_on`, `electric_on`, `retarder` (level, 0 off), `motor_brake`, `differential_lock`, `lift_axle`,
+`hshifter_slot`, `fuel_avg` (l/km), `adblue` (l), `oil_pressure`, `air_pressure` (psi), `oil_temp`, `water_temp`,
+`brake_temp` (°C), `battery_voltage` (V), and these tables (made only when read, once a frame):
+
+- `warnings`: `fuel`, `adblue`, `air`, `air_emergency`, `oil`, `water`, `battery`;
+- `lights`: `parking`, `low_beam`, `high_beam`, `left_blinker`, `right_blinker`, `hazard`, `beacon`, `brake`, `reverse`,
+  `aux_front`, `aux_roof` (0 off, 1 dimmed, 2 full), `dashboard` (backlight 0..1);
+- `wear` (0..1): `engine`, `transmission`, `cabin`, `chassis`, `wheels`;
+- `velocity` (m/s), `acceleration` (m/s²), `angular_velocity` (rad/s): `{x, y, z}` in the truck's own space;
+- `cabin_offset`, `head_offset`: `{position, orientation}`, how far the cabin and the driver's head moved;
+- `wheels`: one per wheel of `haulx.truck().wheels`: `on_ground`, `suspension` (m), `rotation` (turns 0..1),
+  `steering` (turns), `lift` (0..1), `surface` (`road`, `dirt`, `grass`, ...);
+- `trailers`: one per trailer, the first hitched to the truck: `connected`, `position`, `orientation`, `velocity`,
+  `wear` (`body`, `chassis`, `wheels`), `cargo_damage`.
+
+`haulx.truck()` says what the truck is (nil until the game has told): `id`, `brand_id`, `brand`, `name`, `plate`,
+`plate_country`, `fuel_capacity`, `adblue_capacity` (l), `gears_forward`, `gears_reverse`, `ratios`, `reverse_ratios`,
+`differential_ratio`, `rpm_limit`, `retarder_steps`, `shifter` (`arcade`, `automatic`, `manual`, `hshifter`) and
+`wheels` (`position`, `radius`, `steerable`, `powered`, `liftable`). `haulx.trailers()` lists the trailers:
+`id`, `brand`, `name`, `body`, `chain`, `plate`, `plate_country`, `cargo_accessory`. Both change when an
+`on_event("configuration", ...)` with `truck` or `trailer` arrives.
 
 ## `haulx` table
 
 - `haulx.log.info/ok/warn/error(msg)`: to the console and `logs/haulx.log` (`print` = `info`); `ok` reports something done (green, under the console's Done filter);
 - `haulx.settings.get(key)`;
-- `haulx.storage.get(key)`, `haulx.storage.set(key, value)`: booleans, numbers, strings, `nil` deletes; saved in `data/<id>/storage.toml`;
+- `haulx.storage.get(key)`, `haulx.storage.set(key, value)`: booleans, numbers, strings and tables of them
+  (lists and string keys), `nil` deletes; at most 1 MB a plugin; saved in `data/<id>/storage.toml`;
 - `haulx.game.id` (`eut2` / `ats`), `haulx.game.name`, `haulx.game.multiplayer` (TruckersMP is running).
 
-`require` is not available.
+## Your own files
+
+`require("./lib/format")` runs `lib/format.luau` from the plugin's folder and returns what it returns. Each
+file runs once; later calls get the same value. Paths start with `./` and stay inside the folder; a file that
+requires itself back is an error naming the chain.
+
+`haulx.fs` reads and writes files in the plugin's data folder (`data/<id>/files/`), at most 100 MB in all.
+Paths are relative, with `/`; `..` and drive letters are refused. No permission needed.
+
+- `haulx.fs.read(path)` (nil if missing), `write(path, text)`, `append(path, text)`: folders are made as needed;
+- `haulx.fs.exists(path)`, `list(folder?)` (names; folders end with `/`), `remove(path)` (a folder with all in it);
+- `haulx.fs.reveal(path?)` opens the folder in the file manager, for the player to take the files.
+
+## Timers and tasks
+
+- `haulx.timer.after(seconds, f, opts?)` runs `f` once, `haulx.timer.every(seconds, f, opts?)` again and again;
+  both return an id for `haulx.timer.cancel(id)`. `opts.game = true` counts only time the game is not paused.
+- `haulx.task.spawn(f, ...)` runs `f` as a task: inside it `haulx.task.wait(seconds)` pauses it, and
+  `haulx.http.get(url)` / `haulx.http.request(req)` without a callback wait for the answer and return `(res, err)`.
+
+Timers and tasks run each frame just before `tick`, all of them within one 50 ms limit. An error in one stops the
+plugin with the line it happened on. They end with the plugin: turning it off or reloading clears them.
 
 ## `haulx.notify`
 
@@ -192,7 +249,8 @@ Only `http://` and `https://`; at most 8 requests in flight per plugin; bodies u
 default timeout 15 s (max 60).
 
 - `haulx.http.get(url, function(res, err) ... end)`;
-- `haulx.http.request({method =, url =, headers = {}, body =, timeout = seconds}, callback)`.
+- `haulx.http.request({method =, url =, headers = {}, body =, timeout = seconds}, callback)`;
+- in a task (`haulx.task.spawn`), leave the callback out: `local res, err = haulx.http.get(url)`.
 
 ## `haulx.ws` (needs `net`)
 

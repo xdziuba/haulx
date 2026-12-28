@@ -12,7 +12,7 @@ summary = "Warns you before the tank runs dry"
 author = "Your name"
 icon = "M3 14 V3 H9 V14 Z M3 7 H9 M9 6 L12 8 V12 A1 1 0 0 0 14 12 V6"
 color = "#B26A00"
-api = "1"
+api = "2"
 permissions = ["audio"]
 
 [why]
@@ -32,7 +32,7 @@ audio = "To play a short alarm when the fuel runs low."
 | `warning` | a caution boxed at the top of its Settings and About tabs: a beta, a risk |
 | `icon` | SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on the plugin's tile |
 | `color` | `#RRGGBB` for that tile; unset, one is picked from the id |
-| `api` | `"1"`, the API version these pages describe |
+| `api` | `"2"`, the API version these pages describe. Plugins made for `"1"` still run |
 | `permissions` | what it asks for: see below |
 | `[why]` | why it needs each permission, in the player's words |
 | `entry` | the code file, `main.luau` by default |

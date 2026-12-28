@@ -69,7 +69,20 @@ commands = ["fuel status"]   # a console command, for haulx.console
 job = { city_name = "Szczecin", company_name = "Stokes", cargo = "Concrete stairs" }
 ```
 
-`haulx-dev scenarios` prints the built-in `drive` scenario as a longer example.
+An event can carry the game's values, as it does in the game:
+
+```toml
+[[at]]
+t = 12
+events = [{ name = "player.fined", amount = 250, offence = "speeding_camera" },
+          { name = "refuel", litres = 300 }]
+truck = { brand = "Volvo", name = "FH16", wheels = 10 }   # haulx.truck(); a two-axle Scania when unset
+trailers = [{ cargo_damage = 0.02, body = "curtainside" }]
+lights = { hazard = true }
+```
+
+`haulx-dev scenarios` prints the built-in `drive` scenario as a longer example. The report lists the
+files the plugin wrote with `haulx.fs`; they are in the output folder under `data/data/<id>/files/`.
 
 ## What it can't do
 

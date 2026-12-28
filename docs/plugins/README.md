@@ -17,6 +17,8 @@ JavaScript, you can read it straight away.
 
 - **Read the game**: speed, limits, fuel, the job, lights, damage, position… every frame.
   [Callbacks and telemetry](callbacks.md)
+- **Know the truck and the job**: each wheel and trailer, temperatures, warning lights, where the
+  cargo goes and what a delivery paid. [Your truck and the job](truck-and-job.md)
 - **Draw on the screen** while you drive: text, gauges, maps, anything.
   [Drawing on the screen](hud.md)
 - **Have a window in the menu**, in the player's theme, with lists, tabs and buttons.
@@ -26,8 +28,8 @@ JavaScript, you can read it straight away.
 - **Drive the truck**: steer, press pedals and buttons. [Driving the truck](driving.md)
 - **Go online and play sound**: web requests, WebSockets, radio streams, YouTube.
   [The internet](web.md), [Sound and music](sound.md)
-- **Talk to the player**: notifications, console commands, hotkeys and saved values.
-  [Notifications, commands, keys and storage](toolbox.md)
+- **Talk to the player and keep things**: notifications, console commands, hotkeys, saved values,
+  files, timers and code in several files. [Notifications, commands, keys, storage and files](toolbox.md)
 
 ## How plugins run
 
@@ -38,12 +40,12 @@ JavaScript, you can read it straight away.
 - Save a file while the game runs and Haulx reloads the plugin within a second.
 
 > [!IMPORTANT]
-> Keep each call short. One call that runs longer than 50 ms stops the plugin. Use callbacks for
-> anything slow, such as web requests: they never wait.
+> Keep each call short. One call that runs longer than 50 ms stops the plugin. For anything slow,
+> such as web requests, use a callback or a [task](toolbox.md#tasks-that-wait): neither holds up
+> the game.
 
-> [!NOTE]
-> `require` is not available: a plugin is one code file. Use local functions and tables to
-> organise it.
+A bigger plugin can split its code into files with `require("./lib/name")`: see
+[Code in more than one file](toolbox.md#code-in-more-than-one-file).
 
 ## Where to start
 

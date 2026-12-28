@@ -35,9 +35,10 @@ it, and writing plugins for it.
 - [Your first plugin](plugins/getting-started.md): from an empty folder to a working widget.
 - [The manifest](plugins/manifest.md): `plugin.toml`, settings and permissions.
 - [Callbacks and telemetry](plugins/callbacks.md): when your code runs, and what it gets.
+- [Your truck and the job](plugins/truck-and-job.md): the dashboard, wheels, trailers, deliveries, fines and tolls.
 - [Windows in the menu](plugins/windows.md): layouts, widgets and colours.
 - [Drawing on the screen](plugins/hud.md): HUD widgets and your own drawing.
-- [Notifications, commands, keys and storage](plugins/toolbox.md)
+- [Notifications, commands, keys, storage and files](plugins/toolbox.md): also timers, tasks and `require`.
 - [Using the route](plugins/navigation.md): Haulx's navigation from a plugin.
 - [Driving the truck](plugins/driving.md): steering, pedals and buttons.
 - [The internet](plugins/web.md): web requests, WebSockets and JSON.

@@ -1,5 +1,5 @@
 --!strict
--- Types of the Haulx plugin API 1, for luau-lsp.
+-- Types of the Haulx plugin API 2, for luau-lsp.
 -- VS Code: install "Luau Language Server" and add to .vscode/settings.json:
 --   "luau-lsp.types.definitionFiles": ["path/to/haulx.d.luau"],
 --   "luau-lsp.platform.type": "standard"
@@ -43,12 +43,149 @@ type Telemetry = {
 	cargo_damage: number,
 	-- The active job, or nil.
 	job: Job?,
+
+	engine_on: boolean,
+	electric_on: boolean,
+	-- Retarder level now, 0 = off (haulx.truck().retarder_steps is the most).
+	retarder: number,
+	motor_brake: boolean,
+	differential_lock: boolean,
+	lift_axle: boolean,
+	-- H-shifter slot the stick is in, 0 = neutral.
+	hshifter_slot: number,
+	-- Average consumption, litres per km.
+	fuel_avg: number,
+	-- AdBlue, litres (0 in ATS and in trucks without it).
+	adblue: number,
+	-- psi
+	oil_pressure: number,
+	-- °C
+	oil_temp: number,
+	water_temp: number,
+	brake_temp: number,
+	-- V
+	battery_voltage: number,
+	-- psi
+	air_pressure: number,
+	-- Dashboard warning lights.
+	warnings: { fuel: boolean, adblue: boolean, air: boolean, air_emergency: boolean, oil: boolean, water: boolean, battery: boolean },
+	lights: {
+		parking: boolean,
+		low_beam: boolean,
+		high_beam: boolean,
+		left_blinker: boolean,
+		right_blinker: boolean,
+		hazard: boolean,
+		beacon: boolean,
+		brake: boolean,
+		reverse: boolean,
+		-- 0 off, 1 dimmed, 2 full
+		aux_front: number,
+		aux_roof: number,
+		-- Dashboard backlight 0..1.
+		dashboard: number,
+	},
+	-- Wear 0..1 of each part of the truck.
+	wear: { engine: number, transmission: number, cabin: number, chassis: number, wheels: number },
+	-- In the truck's own space {x, y, z}: m/s, m/s², rad/s.
+	velocity: { number },
+	acceleration: { number },
+	angular_velocity: { number },
+	-- Where the cabin and the driver's head are moved from rest {position, orientation}.
+	cabin_offset: Offset,
+	head_offset: Offset,
+	-- One per wheel of haulx.truck().wheels, in the same order.
+	wheels: { Wheel },
+	-- The trailers behind the truck, the first one hitched to it.
+	trailers: { Trailer },
+}
+
+type Offset = { position: { number }, orientation: { number } }
+
+type Wheel = {
+	on_ground: boolean,
+	-- Suspension travel, m.
+	suspension: number,
+	-- Rolling angle, turns 0..1.
+	rotation: number,
+	-- Steering angle, turns (-0.25..0.25).
+	steering: number,
+	-- Lift of a liftable axle 0..1.
+	lift: number,
+	-- What the wheel stands on, e.g. "road", "dirt", "grass".
+	surface: string,
+}
+
+type Trailer = {
+	connected: boolean,
+	-- World position {x, y, z}, m, and orientation {heading, pitch, roll} in turns.
+	position: { number },
+	orientation: { number },
+	velocity: { number },
+	wear: { body: number, chassis: number, wheels: number },
+	cargo_damage: number,
+}
+
+-- haulx.truck(): what the truck is, from the game's configuration.
+type TruckInfo = {
+	id: string,
+	brand_id: string,
+	brand: string,
+	name: string,
+	plate: string,
+	plate_country: string,
+	-- litres
+	fuel_capacity: number,
+	adblue_capacity: number,
+	gears_forward: number,
+	gears_reverse: number,
+	ratios: { number },
+	reverse_ratios: { number },
+	differential_ratio: number,
+	rpm_limit: number,
+	retarder_steps: number,
+	shifter: "arcade" | "automatic" | "manual" | "hshifter" | string,
+	-- Position in the truck's space, radius in m.
+	wheels: { { position: { number }, radius: number, steerable: boolean, powered: boolean, liftable: boolean } },
+}
+
+-- haulx.trailers(): what each trailer is.
+type TrailerInfo = {
+	id: string,
+	brand: string,
+	name: string,
+	-- e.g. "curtainside", "dryvan", "flatbed"
+	body: string,
+	-- "single", "double", "b_double", ...
+	chain: string,
+	plate: string,
+	plate_country: string,
+	cargo_accessory: string,
 }
 
 type Job = {
+	-- Where it goes, as shown in the game.
 	city: string,
 	company: string,
+	-- The game's ids, e.g. "berlin", "tradeaux".
+	city_id: string,
+	company_id: string,
+	-- Where it was picked up.
+	source_city: string,
+	source_company: string,
+	source_city_id: string,
+	source_company_id: string,
 	cargo: string,
+	cargo_id: string,
+	-- Pieces of cargo and kg each.
+	units: number,
+	unit_mass: number,
+	-- false until the cargo is on the trailer (for jobs that start empty).
+	loaded: boolean,
+	-- "cargo_market", "freight_market", "external_contracts", "quick_job", ...
+	market: string,
+	-- Special transport (oversize).
+	special: boolean,
 	-- kg
 	cargo_mass: number,
 	-- In the game's base currency (EUR in ETS2, USD in ATS).
@@ -233,10 +370,37 @@ declare haulx: {
 	settings: {
 		get: (key: string) -> Value?,
 	},
+	-- Kept between game sessions: values and tables of them, at most 1 MB a plugin.
 	storage: {
-		get: (key: string) -> Value?,
-		set: (key: string, value: Value?) -> (),
+		get: (key: string) -> any,
+		set: (key: string, value: any) -> (),
 	},
+	-- Files in the plugin's own data folder, at most 100 MB. Paths are relative, with "/".
+	fs: {
+		read: (path: string) -> string?,
+		write: (path: string, text: string) -> (),
+		append: (path: string, text: string) -> (),
+		exists: (path: string) -> boolean,
+		-- Names in a folder ("" for the top); folders end with "/".
+		list: (path: string?) -> { string },
+		remove: (path: string) -> (),
+		-- Opens the folder (or the folder holding the file) for the player.
+		reveal: (path: string?) -> (),
+	},
+	timer: {
+		-- Runs f once after `seconds`. game = true counts only time the game is not paused.
+		after: (seconds: number, f: () -> (), opts: { game: boolean? }?) -> number,
+		every: (seconds: number, f: () -> (), opts: { game: boolean? }?) -> number,
+		cancel: (id: number) -> (),
+	},
+	task: {
+		-- Runs f as a task: inside it haulx.task.wait and haulx.http without a callback wait.
+		spawn: (f: (...any) -> (), ...any) -> (),
+		wait: (seconds: number) -> (),
+	},
+	-- The truck and trailers as the game describes them; nil / {} before the game has said.
+	truck: () -> TruckInfo?,
+	trailers: () -> { TrailerInfo },
 	game: {
 		id: "eut2" | "ats",
 		name: string,
@@ -251,9 +415,10 @@ declare haulx: {
 		pedals: (throttle: number, brake: number) -> (),
 		press: (button: Button) -> (),
 	},
+	-- Without a callback, inside haulx.task.spawn: waits and returns (res, err).
 	http: {
-		get: (url: string, callback: (res: HttpResponse?, err: string?) -> ()) -> (),
-		request: (req: HttpRequest, callback: (res: HttpResponse?, err: string?) -> ()) -> (),
+		get: ((url: string, callback: (res: HttpResponse?, err: string?) -> ()) -> ()) & ((url: string) -> (HttpResponse?, string?)),
+		request: ((req: HttpRequest, callback: (res: HttpResponse?, err: string?) -> ()) -> ()) & ((req: HttpRequest) -> (HttpResponse?, string?)),
 	},
 	ws: {
 		connect: (url: string, callback: (event: "open" | "message" | "close", data: string?) -> ()) -> number,
@@ -302,4 +467,14 @@ declare haulx: {
 --   on_load(), on_enable(), on_disable()
 --   tick(t: Telemetry, dt: number)
 --   on_event(name: string, data: { [string]: any })
+--     "gameplay": data.id and its values:
+--       job.delivered  revenue, xp, cargo_damage, distance_km, delivery_min, auto_parked, auto_loaded
+--       job.cancelled  penalty
+--       player.fined   amount, offence ("speeding_camera", "red_signal", ...)
+--       player.tollgate.paid  amount
+--       player.use.ferry / player.use.train  amount, from, from_name, to, to_name
+--     "refuel": litres
+--     "configuration": id ("truck", "trailer", "job", ...), "paused", "started", "settings", "notification"
+--
+-- require("./lib/name") loads lib/name.luau from the plugin's folder, once.
 --   on_hud(ui: Ui), on_ui(ui: Ui)
