@@ -542,7 +542,38 @@ declare haulx: {
 		set_stops: (stops: { { x: number?, z: number?, name: string?, city: string?, company: string? } }) -> (),
 		set_destination: (dest: { city: string?, company: string?, x: number?, z: number?, stop: ("fuel" | "rest")? }?) -> (),
 	},
+	-- API 2: the map (no permission). Empty (nil or {}) until ready(): the "world" event says when.
+	world: {
+		ready: () -> boolean,
+		-- once a second; nil off the map
+		here: () -> WorldHere?,
+		countries: () -> { { country: string, name: string, code: string } },
+		cities: () -> { { city: string, name: string, country: string, x: number, z: number } },
+		-- within radius metres (default 5000, at most 50000) of at (default the truck), nearest first, at most 50
+		near: (kinds: WorldKind | { WorldKind }, radius: number?, at: WorldPoint?) -> { WorldThing },
+		-- in the background: callback(route, err) on a later frame, or without it in a task: local route, err = ...
+		route: (from: WorldEnd, to: WorldEnd, opts: { shortest: boolean?, ferries: boolean? }?, callback: ((WorldRoute?, string?) -> ())?) -> (WorldRoute?, string?),
+		-- on Haulx's maps; the same id moves or changes it; they go when the plugin stops
+		mark: (id: string, mark: { x: number, z: number, color: string?, label: string? }) -> (),
+		line: (id: string, points: { WorldPoint }, opts: { color: string?, width: number? }?) -> (),
+		clear: (id: string?) -> (),
+	},
 }
+
+type WorldPoint = { x: number, z: number }
+type WorldEnd = WorldPoint | { city: string, company: string }
+type WorldKind = "fuel" | "parking" | "service" | "garage" | "dealer" | "recruitment" | "weigh" | "company" | "port" | "city"
+type WorldHere = {
+	country: string, country_name: string, country_code: string,
+	city: string?, city_name: string?,
+	motorway: boolean,
+}
+type WorldThing = {
+	kind: WorldKind, x: number, z: number, distance: number,
+	name: string?, city: string?, city_name: string?, company: string?,
+}
+-- distance and time as Haulx's navigation shows them (the game's map scale); line in world metres
+type WorldRoute = { distance_km: number, time_min: number, line: { WorldPoint } }
 
 -- Callbacks a plugin may define (as globals):
 --   on_load(), on_enable(), on_disable()
@@ -555,6 +586,9 @@ declare haulx: {
 --       player.tollgate.paid  amount
 --       player.use.ferry / player.use.train  amount, from, from_name, to, to_name
 --     "refuel": litres
+--     "world": the map is read (haulx.world answers from now on)
+--     "country": country, country_name, country_code (the truck crossed into it)
+--     "city": city, city_name (into a city's area), or neither (out of one)
 --     "configuration": id ("truck", "trailer", "job", ...), "paused", "started", "settings", "notification"
 --
 -- require("./lib/name") loads lib/name.luau from the plugin's folder, once.

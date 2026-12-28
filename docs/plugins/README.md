@@ -25,6 +25,8 @@ JavaScript, you can read it straight away.
   your own fonts. [Windows in the menu](windows.md)
 - **Use the route**: the next turns, the lanes, the map, and where to drive.
   [Using the route](navigation.md)
+- **Know the map**: the country and city the truck is in, fuel and parkings around, routes of
+  your own, and marks on Haulx's maps. [The map](map.md)
 - **Drive the truck**: steer, press pedals and buttons. [Driving the truck](driving.md)
 - **Go online and play sound**: web requests, WebSockets, radio streams, YouTube.
   [The internet](web.md), [Sound and music](sound.md)

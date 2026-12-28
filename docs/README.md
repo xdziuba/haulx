@@ -40,6 +40,7 @@ it, and writing plugins for it.
 - [Drawing on the screen](plugins/hud.md): HUD widgets and your own drawing.
 - [Notifications, commands, keys, storage and files](plugins/toolbox.md): also timers, tasks and `require`.
 - [Using the route](plugins/navigation.md): Haulx's navigation from a plugin.
+- [The map](plugins/map.md): where the truck is, what is around, routes and marks of a plugin's own.
 - [Driving the truck](plugins/driving.md): steering, pedals and buttons.
 - [The internet](plugins/web.md): web requests, WebSockets and JSON.
 - [Sound and music](plugins/sound.md): sounds, radio streams and YouTube.

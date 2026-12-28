@@ -47,7 +47,7 @@ Settings get an automatic UI in the Plugins tab and are saved in `data/<id>/sett
 | `on_load()`, `on_enable()` | after the code is loaded / when turned on |
 | `on_disable()` | when turned off, reloaded or the game closes |
 | `tick(t, dt)` | every frame: `t` is telemetry (below), `dt` seconds since the last frame |
-| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"` (`data.id`: `truck`, `trailer` and `trailer.0`…`trailer.9`, `job`, `controls`, ...), `"gameplay"` (`data.id` and its values, below), `"refuel"` (`data.litres`, once the pump stops), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
+| `on_event(name, data)` | `"paused"`, `"started"`, `"configuration"` (`data.id`: `truck`, `trailer` and `trailer.0`…`trailer.9`, `job`, `controls`, ...), `"gameplay"` (`data.id` and its values, below), `"refuel"` (`data.litres`, once the pump stops), `"world"` (the map is read), `"country"` and `"city"` (the truck crossed into one: see [The map](#the-map-api--2)), `"settings"` (`data.key`), `"input_lost"` (`data.lease`, `data.reason`), `"notification"` (`data.id`, `data.action`: a button of yours was clicked) |
 | `on_hud(ui)` | every frame: draw on the screen |
 | `on_ui(ui)` | every frame while the menu is open: draw windows |
 
@@ -491,3 +491,79 @@ of the screen in `haulx.toml`; the plugin's `x, y` are used until the player mov
 `haulx.hud_editing() -> boolean` is true meanwhile: draw a widget that is hidden at times (only on
 a job, say) as a placeholder then, so the player can place it. `haulx-dev run ... --hud-edit`
 draws the HUD so.
+
+## The map (`api = "2"`)
+
+`haulx.world` answers questions about the game's map, the one Haulx's navigation reads from the
+game's files. It needs no permission. Positions are world `x, z` in metres, as `t.position[1]`
+and `t.position[3]`. Until the map is read (a few seconds after the game starts) every call
+returns nothing (`nil` or `{}`); the `"world"` event says when it is ready.
+
+- `haulx.world.ready() -> boolean`;
+- `haulx.world.here() -> Here?`: where the truck is, checked once a second:
+  `{ country, country_name, country_code, city?, city_name?, motorway }`. `city` is set inside a
+  city's area. The map has no borders: the country is that of the city the truck is in, or else
+  of the nearest one, so a few kilometres from a border it can be the neighbour;
+- `haulx.world.countries()`: `{ country, name, code }` for each;
+  `haulx.world.cities()`: `{ city, name, country, x, z }` (the middle of its areas);
+- `haulx.world.near(kinds, [radius], [at]) -> { Thing }`: what is around `at` (`{x, z}`, default
+  the truck) within `radius` metres in a straight line (default 5000, at most 50000), nearest
+  first, at most 50. `kinds` is one name or a list: `fuel`, `parking`, `service`, `garage`,
+  `dealer`, `recruitment`, `weigh`, `company`, `port` (a ferry or train port) and `city`. Each is
+  `{ kind, x, z, distance }`, a company also with `name`, `company`, `city`, `city_name`, and a
+  city with `name`, `city`;
+- `haulx.world.route(from, to, [opts], callback)`: a route of the plugin's own; the player's
+  navigation is not touched. `from` and `to` are `{x, z}` (the roads nearest it) or
+  `{city, company}`; `opts` `{ shortest, ferries }` (default: as the player's navigation).
+  It is worked out in the background and `callback(route, err)` runs on a later frame;
+  inside `haulx.task.spawn` leave it out and it waits: `local route, err = haulx.world.route(a, b)`.
+  `route` is `{ distance_km, time_min, line }`, distance and time as Haulx's navigation shows
+  them, `line` the way as `{x, z}` points. At most 2 at a time a plugin. A point on a piece of
+  road not joined to the rest (some port lanes) gives `"no route"`.
+
+Marks on Haulx's maps: what a plugin adds shows on Navigation's map while driving and on the
+whole map in a window (`ui:nav_map`, `ui:draw_nav_map`, `ui:world_map`), every plugin's alike.
+
+- `haulx.world.mark(id, { x, z, [color], [label] })`: a dot; the label shows on the whole map;
+- `haulx.world.line(id, points, [{ color, width }])`: a line through `{x, z}` points, `width` in
+  metres (default 6). A route's `line` can go straight in;
+- `haulx.world.clear([id])`: one of the plugin's marks or lines, or all of them.
+
+`id` is the plugin's own name for it: the same `id` moves or changes it. Up to 200 marks and 20
+lines of 2000 points a plugin; they go when the plugin stops. Colors are theme names or
+`#RRGGBB` / `#RRGGBBAA` (default `accent`).
+
+Events (`on_event`): `"world"` once the map is read; `"country"` `{ country, country_name,
+country_code }` when the truck crosses into another; `"city"` `{ city, city_name }` into a
+city's area, or `{}` out of one.
+
+```luau
+local truck = nil
+
+function tick(t, dt)
+	truck = { x = t.position[1], z = t.position[3] }
+end
+
+function on_event(name, data)
+	if name == "country" then
+		haulx.notify.show({ title = "Welcome to " .. data.country_name })
+	end
+end
+
+-- the way to the nearest fuel station, on Haulx's maps
+haulx.console.command("fuel", "show the way to the nearest fuel", function()
+	haulx.task.spawn(function()
+		local fuel = truck and haulx.world.near("fuel", 20000)[1]
+		if not fuel then return end
+		local route, err = haulx.world.route(truck, fuel)
+		if not route then
+			return haulx.log.warn(err)
+		end
+		haulx.world.line("to_fuel", route.line, { color = "ok" })
+		haulx.world.mark("fuel", { x = fuel.x, z = fuel.z, label = string.format("Fuel, %.1f km", route.distance_km) })
+	end)
+end)
+```
+
+In `haulx-dev`, `run ... --map "<game folder>"` reads the map from an installed game first,
+so `haulx.world` and `haulx.nav` answer as in the game; the scenario's positions place the truck.
