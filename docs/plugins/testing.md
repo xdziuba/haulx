@@ -28,6 +28,8 @@ the game, or Haulx installed.
 - `--shot 5,20`: pictures of the screen at these seconds (default: at the end);
 - `--window`, `--settings`: pictures of the plugin's window and of its settings page;
 - `--hud-edit`: the HUD as the player sees it while arranging it (`haulx.hud_editing()` is true);
+- `--with ../radio,../mylib`: other plugins to run next to yours, for one that `requires` or calls
+  them (they get the permissions they ask for);
 - `--map "<game folder>"`: read the map from an installed game first, so `haulx.world` and
   `haulx.nav` answer as in the game (the scenario's `position` places the truck);
 - `--set key=value`: a setting, as the player would set it;

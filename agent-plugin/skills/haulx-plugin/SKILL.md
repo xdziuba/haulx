@@ -68,6 +68,7 @@ building it:
 | something drawn while driving: HUD windows, a canvas, lines and curves, scale, the player's HUD layout, replacing a game widget | `hud.md` |
 | steering, pedals or buttons | `driving.md` |
 | anything with the route, the next turns, lanes or a destination | `navigation.md` |
+| working with other plugins: exports others call, calling another plugin, events between plugins, `requires` | `together.md` |
 | the map: country and city, places around (fuel, parkings, companies), a route of the plugin's own, marks and lines on Haulx's maps | `map.md` |
 | sounds, internet radio, YouTube songs | `sound.md` |
 | web requests, WebSockets, JSON | `web.md` |
@@ -117,7 +118,8 @@ too small to read at a glance, unreadable colours, a widget over the middle of t
 status 0 means no errors; 1 means it failed or logged an error; 2 means a wrong command line.
 
 Other options: `--hud-edit` (the HUD while the player arranges it: check a widget hidden at times
-still shows), `--map "<game folder>"` (read the map from the user's installed game, for a plugin
+still shows), `--with ../other` (run plugins the one being written requires or calls; `check` and `run`
+fail without them), `--map "<game folder>"` (read the map from the user's installed game, for a plugin
 using `haulx.world` or `haulx.nav`; ask the user where the game is), `--set key=value` (a plugin setting), `--deny net,audio` (refuse permissions:
 the plugin then waits for approval and does not run), `--game ats`, `--seconds n`,
 `--out <folder>` (default `./haulx-dev-out`: the report, the pictures and `haulx.log`).

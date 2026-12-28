@@ -673,8 +673,33 @@ local function key(setting)
     return name ~= nil and name ~= "None" and haulx.keys.pressed(name)
 end
 
+-- For other plugins: haulx.plugin("radio").call("now_playing"), "toggle", "next", "previous";
+-- and the event "radio.track" (what now_playing gives) when it changes.
+local function now_playing()
+    if status ~= "playing" and status ~= "paused" then return nil end
+    local paused = status == "paused"
+    if mode == "song" and song then
+        return { kind = "song", title = song.title, artist = song.artist, album = song.album, paused = paused }
+    end
+    if station then return { kind = "station", station = station.name, title = title, paused = paused } end
+    return nil
+end
+exports = {
+    now_playing = now_playing,
+    toggle = function() toggle() end,
+    next = function() step(1) end,
+    previous = function() step(-1) end,
+}
+local last_track = nil
+
 function tick(t, dt)
     clock += dt
+    local now = now_playing()
+    local track = now and haulx.json.encode(now) or ""
+    if track ~= last_track then
+        last_track = track
+        haulx.events.emit("track", now)
+    end
     if key("key_toggle") then toggle() end
     if key("key_next") then step(1) end
     if key("key_prev") then step(-1) end
@@ -774,10 +799,11 @@ end
 
 function on_hud(ui)
     local show = haulx.settings.get("hud")
-    if not sound or show == "Never" then return end
-    if show ~= "Always" and clock > card_until then return end
+    if show == "Never" then return end
     local is_song = mode == "song" and song ~= nil
-    if not is_song and not station then return end
+    -- nothing to show: while the player arranges the HUD, a card to place
+    local placeholder = not sound or (show ~= "Always" and clock > card_until) or (not is_song and not station)
+    if placeholder and not haulx.hud_editing() then return end
     local w, h = ui:display_size()
     -- in points, as Haulx's menu
     local k = ui:scale()
@@ -792,6 +818,12 @@ function on_hud(ui)
         local x0, y0 = CARD_PAD, CARD_PAD
         ui:draw_rect(x0, y0, CARD_W, CARD_H, GLASS, { rounding = 10, shadow = true })
         local tx, max = x0 + 52, CARD_W - 60
+        if placeholder then
+            ui:draw_tile("Radio", x0 + 8, y0 + 8, 34)
+            ui:draw_text(tx, y0 + 13, "RADIO", SOFT, { font = "label", size = 10, valign = "middle", max = max })
+            ui:draw_text(tx, y0 + 30, "Now playing", "#FFFFFF", { font = "bold", size = 12.5, valign = "middle", max = max })
+            return
+        end
         if is_song then
             ui:draw_tile(song.album or song.title, x0 + 8, y0 + 8, 34)
             local label, label_color = hud_label("YOUTUBE MUSIC")

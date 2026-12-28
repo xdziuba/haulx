@@ -25,6 +25,8 @@ JavaScript, you can read it straight away.
   your own fonts. [Windows in the menu](windows.md)
 - **Use the route**: the next turns, the lanes, the map, and where to drive.
   [Using the route](navigation.md)
+- **Work with other plugins**: offer functions others call, call theirs, send and hear events,
+  need another plugin. [Plugins together](together.md)
 - **Know the map**: the country and city the truck is in, fuel and parkings around, routes of
   your own, and marks on Haulx's maps. [The map](map.md)
 - **Drive the truck**: steer, press pedals and buttons. [Driving the truck](driving.md)

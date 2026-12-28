@@ -1,0 +1,8 @@
+id = "now_playing"
+name = "Now playing"
+version = "0.1.0"
+description = "A line on the screen with what the built-in Radio plays: an example of plugins working together."
+author = "Haulx"
+api = "2"
+requires = ["radio>=0.5"]
+permissions = []

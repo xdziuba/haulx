@@ -146,7 +146,7 @@ end
 ```
 
 - [Your first plugin](docs/plugins/getting-started.md), step by step.
-- [Guides](docs/plugins/README.md) to windows, drawing, the route, the map, driving, sound and the internet.
+- [Guides](docs/plugins/README.md) to windows, drawing, the route, the map, driving, sound, the internet and plugins working together.
 - [API reference](docs/plugins/api.md), [examples](examples), and the source of the
   [built-in plugins](plugins).
 - [`haulx-dev`](docs/plugins/testing.md) runs a plugin without the game and shows what it drew.

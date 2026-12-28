@@ -34,6 +34,7 @@ what it did, with pictures: see [Testing your plugin](testing.md).
 | `permissions` | from `net`, `audio`, `youtube`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`; the player allows them when turning the plugin on, and again when a new version asks for more |
 | `[why]` | optional, why it needs each permission, by permission (`"net" = "To find stations…"`); shown when the player allows them, instead of a general line |
 | `entry` | code file, default `main.luau` |
+| `requires` | optional, plugins that must run first: `["radio>=0.5", "mylib"]`. Haulx starts them first; if one is off or older, the plugin does not start and says which (it starts once that one is turned on). See [Plugins together](#plugins-together-api--2) |
 | `dev` | `true` for test and example plugins: hidden from the list, and not run, unless the player turns on Settings › Developer mode |
 | `[game_widgets]` | the game's own HUD widgets the plugin replaces: `hide = [...]` from `navigation`, `job`, `damage`, `finances`, `messages`, `audio`; optional `when = "<bool setting>"`. Needs `game.hud`. Haulx turns them off in the player's profiles as the game closes (the game reads them before plugins load), and back on once no running plugin asks, so a change shows from the next game start |
 | `[settings.<key>]` | a user setting on the plugin's Settings tab, in file order: `type = "bool" \| "number" \| "enum" \| "key"`, `label`, `default`; numbers need `min`/`max` and take `step` and `unit`, enums `values` (up to 3 short ones show as buttons, more as a list), keys a key name such as `"Num5"` or `"None"`; optional `group` (a heading; settings sharing it go together) and `hint` (a line under the label) |
@@ -567,3 +568,58 @@ end)
 
 In `haulx-dev`, `run ... --map "<game folder>"` reads the map from an installed game first,
 so `haulx.world` and `haulx.nav` answer as in the game; the scenario's positions place the truck.
+
+## Plugins together (`api = "2"`)
+
+Each plugin runs in its own VM, but plugins can use each other: one offers functions, others call
+them, and any plugin can send events the others listen to. Only plain data goes between plugins:
+text, numbers, booleans and tables of those (copied; functions cannot cross), up to 1 MB a value.
+
+**Offering functions.** Put them in a global table `exports`:
+
+```luau
+exports = {}
+function exports.add_stop(name, x, z)
+	table.insert(stops, { name = name, x = x, z = z })
+	return #stops
+end
+```
+
+**Calling them.** `haulx.plugin(id)` gives a running plugin as `{ id, name, version, call }`, or
+nil when it is not installed or not on:
+
+```luau
+local planner = haulx.plugin("planner")
+if planner then
+	local n = planner.call("add_stop", "Lunch", 1200, -3400)
+end
+```
+
+`call(name, ...)` runs the other plugin's `exports[name]` at once and returns what it returns. An
+error there (or a missing export, or a plugin that has stopped) is an error in the caller,
+`"planner.add_stop: ..."`: wrap the call in `pcall` if the other plugin may be off. The other
+plugin's code runs with its own permissions and time limit, so only export what is safe for any
+plugin to call. A plugin can be called once it has started: not while its own `main.luau` first
+runs. `haulx.plugins()` lists the running ones, `{ id, name, version }`.
+
+**Events.** `haulx.events.emit(name, [data])` sends an event; every running plugin gets it at the
+start of the next frame, named after the sender: `"radio.track"` from the plugin `radio`, so no
+plugin can send in another's name.
+
+```luau
+haulx.events.on("radio.track", function(track, from)
+	haulx.log.info(track and track.title or "nothing playing")
+end)
+haulx.events.off("radio.track")   -- all its handlers, or off(name, fn) for one
+```
+
+Up to 1000 events a frame across all plugins.
+
+**Needing another plugin.** `requires = ["radio>=0.5"]` in `plugin.toml` (see the manifest table)
+starts the plugin after the ones it needs, and not at all while one of them is off.
+
+**The built-in Radio** offers `now_playing()` (`nil`, or `{ kind = "station", station, title,
+paused }` or `{ kind = "song", title, artist, album, paused }`), `toggle()`, `next()` and
+`previous()`, and sends `radio.track` with what `now_playing()` gives whenever it changes.
+
+In `haulx-dev`, `run my_plugin --with ../radio` runs other plugins next to yours.

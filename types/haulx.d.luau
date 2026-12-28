@@ -482,6 +482,15 @@ declare haulx: {
 	-- API 2: true while the player arranges the HUD (Edit HUD layout): draw a widget that is hidden
 	-- at times as a placeholder then, so it can be placed.
 	hud_editing: () -> boolean,
+	-- API 2: plugins together. A running plugin, or nil; call runs its exports[name] (plain data only)
+	plugin: (id: string) -> { id: string, name: string, version: string, call: (name: string, ...any) -> ...any }?,
+	plugins: () -> { { id: string, name: string, version: string } },
+	-- emit sends "<your id>.<name>" to every running plugin at the next frame's start
+	events: {
+		emit: (name: string, data: any?) -> (),
+		on: (name: string, handler: (data: any, from: string) -> ()) -> (),
+		off: (name: string, handler: ((data: any, from: string) -> ())?) -> (),
+	},
 	game: {
 		id: "eut2" | "ats",
 		name: string,
@@ -592,4 +601,5 @@ type WorldRoute = { distance_km: number, time_min: number, line: { WorldPoint } 
 --     "configuration": id ("truck", "trailer", "job", ...), "paused", "started", "settings", "notification"
 --
 -- require("./lib/name") loads lib/name.luau from the plugin's folder, once.
+-- exports = { name = function(...) end }: functions other plugins may call (haulx.plugin(id).call).
 --   on_hud(ui: Ui), on_ui(ui: Ui)
