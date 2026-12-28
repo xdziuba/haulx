@@ -1,82 +1,65 @@
-# Installing and troubleshooting
+# Install Haulx
+
+Installing takes about a minute. Haulx is one file in the game's folder plus its plugins in your
+Documents, and the installer puts both in place for every copy of the game it finds.
 
 ## What you need
 
-- Euro Truck Simulator 2 or American Truck Simulator from Steam, the Windows version.
-- Windows 10 or 11, 64-bit. Or Linux, with the game running through Proton: in Steam, open the
-  game's *Properties › Compatibility* and choose a Proton version.
-- The game running on **DirectX 11**.
+- **Euro Truck Simulator 2 or American Truck Simulator** from Steam, the Windows version.
+- **Windows 10 or 11**, 64-bit. Or **Linux**, with the game running through Proton.
+- The game running on **DirectX 11**. Haulx draws through DirectX 11, so it does not show with
+  OpenGL.
 
-## Installing
+> [!NOTE]
+> On Linux, use the Windows version of the game through Proton, not the native Linux build. In
+> Steam, open the game's *Properties › Compatibility* and pick a Proton version.
 
-1. Download `haulx-<version>.zip` from [Releases](../../../releases) and unpack it anywhere.
+## Install it
+
+1. Download `haulx-<version>.zip` from [Releases](https://github.com/xdziuba/haulx/releases/latest)
+   and unpack it anywhere.
 2. Close the game.
 3. Run `haulx-install.exe` on Windows, or `./haulx-install` from a terminal on Linux. It finds
-   ETS2 and ATS in all your Steam libraries and installs into each one it finds.
-4. Start the game with DirectX 11. Each time it starts, the game says that it found SDK plugins
-   ("advanced SDK features"): accept.
-5. Press **Insert** to open the Haulx menu.
+   ETS2 and ATS in all your Steam libraries and installs into each one.
+4. Start the game with DirectX 11. Steam asks which way to start it the first time.
+5. The game says that it found SDK plugins ("advanced SDK features"): choose **OK**. It asks at
+   every start; that is the game, not Haulx.
 
-The installer puts `haulx.dll` in the game's `bin/win_x64/plugins/` folder and the plugins that
-come with Haulx in `Documents/<game>/haulx/plugins/`. Running it again for a new version keeps
-your settings and your own plugins.
+Then press **Insert** in the game to open the Haulx menu. [Your first drive](first-drive.md)
+shows what to do next.
 
-Windows may say that the installer comes from an unknown publisher. Choose *More info › Run
-anyway* if you downloaded it from this repository's Releases. Check its SHA-256 checksum against
-the one the release lists if you want to be sure.
+> [!TIP]
+> Windows may say that the installer comes from an unknown publisher. If you downloaded it from
+> Releases, choose *More info › Run anyway*.
 
-### Installing by hand
+## Check your download
 
-Copy `haulx.dll` into `<game folder>/bin/win_x64/plugins/` (make the `plugins` folder if it is not
-there), and the folders in the archive's `plugins` into `Documents/<game>/haulx/plugins/`.
+Each release lists the SHA-256 checksum of every file in `SHA256SUMS.txt`. To check that your
+download has not been changed, compare it with:
 
-## Updating
+```
+certutil -hashfile haulx-0.1.0.zip SHA256     # Windows
+sha256sum haulx-0.1.0.zip                     # Linux
+```
 
-Haulx looks for a new release once a day, when the game starts. If it finds one, a notification
-tells you, and *See what's new* shows the release notes. **Update** downloads the release, checks
-it against its checksum and installs it. The new version starts the next time you start the game,
-and the plugins that come with Haulx are updated then too. Your own plugins and settings are not
-touched. You can turn the check off, or check now, in *Settings › Updates*.
+> [!WARNING]
+> Download Haulx only from the [GitHub releases](https://github.com/xdziuba/haulx/releases).
+> Copies elsewhere may have been changed.
 
-You can also update by hand: download the new release and run the installer again with the game
-closed.
+## What the installer does
 
-## Uninstalling
+- It copies `haulx.dll` into the game's `bin/win_x64/plugins/` folder, where the game looks for
+  SDK plugins.
+- It copies the plugins that come with Haulx into `Documents/<game>/haulx/plugins/`.
+- Running it again for a new version keeps your settings and your own plugins.
 
-Close the game and run the installer with `--uninstall`, or delete `haulx.dll` from
-`bin/win_x64/plugins/`. Your plugins and settings stay in `Documents/<game>/haulx`. Delete that
-folder too if you want them gone.
+## Installing by hand
 
-## Where Haulx keeps things
+If you would rather not run the installer:
 
-Everything is in `Documents/<game>/haulx/`. On Linux that is inside the game's Proton prefix:
-`~/.local/share/Steam/steamapps/compatdata/227300/pfx/drive_c/users/steamuser/Documents/`
-(ATS: `270880`).
+1. Copy `haulx.dll` into `<game folder>/bin/win_x64/plugins/`. Make the `plugins` folder if it is
+   not there.
+2. Copy the folders in the archive's `plugins/` into `Documents/<game>/haulx/plugins/`.
 
-| | |
-|---|---|
-| `haulx.toml` | your settings, and which plugins are on |
-| `plugins/` | plugins, one folder each |
-| `data/<plugin>/` | each plugin's settings and saved values |
-| `themes/` | your own themes |
-| `logs/haulx.log` | what Haulx did, and errors |
-
-## Something does not work
-
-**The game does not mention SDK plugins, and Insert does nothing.** The DLL is not where the
-game looks for it. Run the installer again and check that it names your game. You need the
-64-bit Windows version of the game (on Linux: through Proton, not the native Linux version).
-
-**The game mentions SDK plugins, but Insert does nothing.** Check that the game runs on DirectX 11,
-not OpenGL. Look in `logs/haulx.log` for an error. You may have changed the menu key in Settings:
-it is written as `menu_key` in `haulx.toml`.
-
-**A plugin shows "Stopped by an error".** Its page in Plugins shows the error, and so does the
-Console. Turn it off and on again, or tell its author.
-
-**Navigation says it is loading the map.** At each game start Haulx reads the map from the game's
-files, which takes a few seconds. Navigation knows the maps of the DLCs you own. Map mods are not
-read yet.
-
-When you report a problem, attach `logs/haulx.log` and say which game, which version and whether
-you play on Windows or Linux.
+`<game>` is `Euro Truck Simulator 2` or `American Truck Simulator`. On Linux, Documents is inside
+the game's Proton prefix: see [Files and folders](files.md).

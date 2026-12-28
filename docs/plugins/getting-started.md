@@ -167,6 +167,9 @@ dock (`icon`, `color`: see the [API reference](api.md#manifest)).
 
 ## Where next
 
+- The guides: [the manifest](manifest.md), [callbacks and telemetry](callbacks.md),
+  [windows](windows.md), [drawing on the screen](hud.md), [the route](navigation.md),
+  [driving](driving.md), [the internet](web.md), [sound](sound.md).
 - [Plugin API reference](api.md): every callback, call and manifest key.
 - [`examples/`](../../examples): small plugins showing sound, the internet, steering and the
   cruise control.

@@ -39,7 +39,8 @@ through Proton. Run the game with **DirectX 11**.
    it found SDK plugins: accept.
 5. Press **Insert** to open the Haulx menu.
 
-If something does not work, see [Installing and troubleshooting](docs/install.md).
+If something does not work, see [Troubleshooting](docs/troubleshooting.md). All the documentation
+is in [docs/](docs/README.md).
 
 **Updates.** Once a day, when the game starts, Haulx checks this repository for a new release.
 If there is one, it shows you what is new and asks before installing anything. The new version
@@ -81,6 +82,7 @@ A plugin is a folder with a `plugin.toml` manifest and a `main.luau` file. When 
 change while the game is running, Haulx reloads the plugin.
 
 - [Your first plugin](docs/plugins/getting-started.md): a step-by-step start.
+- [Writing plugins](docs/plugins/README.md): guides to every part of the API.
 - [Plugin API reference](docs/plugins/api.md): every call, callback and manifest key.
 - [`examples/`](examples): small plugins to copy from.
 - [`plugins/`](plugins): the source of the plugins that come with Haulx.
