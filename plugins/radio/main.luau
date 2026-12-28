@@ -48,7 +48,7 @@ local fetch_automix -- (seed song), below
 
 -- Listen together: rooms on Haulx's relay (services/rooms in haulx-core), one code each.
 -- Everyone plays what the room plays, on their own; the room holds what plays, where, and the queue.
-local ROOM_SERVER = "wss://haulx-rooms.haulx-rooms.workers.dev"
+local ROOM_SERVER = "wss://rooms.haulx.dev"
 local CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 local room = nil -- { code, ws, create, skip, joined, offline, retry_at, members, host, owner, now, queue, offset }
 local applying = false -- set while playing what the room says, so it is not sent back
