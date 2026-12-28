@@ -1,6 +1,7 @@
 <p align="center"><img src="assets/banner.svg" alt="Haulx: ETS2 &amp; ATS Extended. Navigation, Autopilot, Radio and your own plugins." width="100%"></p>
 
 <p align="center">
+  <a href="https://haulx.dev"><b>haulx.dev</b></a> &nbsp;·&nbsp;
   <a href="../../releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Documentation</a> &nbsp;·&nbsp;
