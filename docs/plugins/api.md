@@ -742,6 +742,37 @@ end)
 In `haulx-dev`, `run ... --map "<game folder>"` reads the map from an installed game first,
 so `haulx.world` and `haulx.nav` answer as in the game; the scenario's positions place the truck.
 
+## `haulx.traffic` (`api = "2"`)
+
+The other players around, live from the TruckersMP client, which loads Haulx as one of its
+plugins. No permission. `haulx.traffic.get()` is `nil` outside TruckersMP, or else
+`{ connected, server, account, name, players }`: the server as the truckersmp library's
+`servers()` numbers them, the player's own account and name, and the players the client has
+streamed in, nearest first:
+
+| Field | |
+|---|---|
+| `id` | the number above their truck this session |
+| `account`, `name`, `tag` | their TruckersMP account and name, and their tag (often empty) |
+| `position` | world metres `{x, y, z}`, as `t.position` |
+| `heading` | turns, 0 = north, counter-clockwise, as the telemetry's |
+| `velocity`, `speed` | world m/s `{x, y, z}`; m/s across the ground |
+| `size` | width, height, length in metres (0 when the client does not say) |
+| `distance` | from the player's truck, metres |
+
+```luau
+function tick(t)
+	local tr = haulx.traffic.get()
+	local ahead = tr and tr.players[1]
+	if ahead and ahead.distance < 50 then
+		haulx.log.info(ahead.name, "is", math.floor(ahead.distance), "m away")
+	end
+end
+```
+
+The truckersmp library's `players_near()` gives these and, further out, those on TruckersMP's
+live map, a few seconds late.
+
 ## Plugins together (`api = "2"`)
 
 Each plugin runs in its own VM, but plugins can use each other: one offers functions, others call

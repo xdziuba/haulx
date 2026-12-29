@@ -147,9 +147,11 @@ function exports.error(what, id)
     return c and c.err
 end
 
--- ---- players around, from TruckersMP's live map ------------------------------------------
+-- ---- players around ------------------------------------------------------------------------
 
--- Not in TruckersMP's documented API: the tracker its live map reads, a few seconds late.
+-- Near the truck, live from the TruckersMP client (haulx.traffic). Further out, and when the
+-- client gives nothing, the tracker TruckersMP's live map reads: not in its documented API, a
+-- few seconds late.
 local TRACKER = "https://tracker.ets2map.com/v3"
 local EVERY = 5 -- seconds between reads of the area around the truck
 local AREA = 3000 -- metres each way
@@ -175,13 +177,19 @@ end
 -- How far the map's player may be from the truck: it is a few seconds late, and the truck moves.
 local SELF = 250
 
--- Which server the player is on: theirs is the player nearest the truck. Kept while that one
--- stays near the truck, so someone passing is soon dropped.
+-- Which server the player is on: theirs is the one with their account when the client says it,
+-- or else the player nearest the truck, kept while that one stays near the truck, so someone
+-- passing is soon dropped.
 local function find_self(all)
+    local tr = haulx.traffic.get()
     local best, best_d = nil, SELF
     for _, p in all do
         local d = math.sqrt((p.X - here.x) ^ 2 + (p.Y - here.z) ^ 2)
-        if d < best_d then best, best_d = p, d end
+        if tr and tr.account ~= 0 then
+            if p.MpId == tr.account then best = p end
+        elseif d < best_d then
+            best, best_d = p, d
+        end
     end
     live.self = best and { mp_id = best.MpId, name = best.Name, server = best.ServerId }
     live.missed = 0
@@ -205,9 +213,9 @@ local function poll_live()
         local out, seen = {}, false
         for _, p in list do
             if p.MpId == live.self.mp_id then
-                seen = math.sqrt((p.X - here.x) ^ 2 + (p.Y - here.z) ^ 2) < SELF
+                seen = haulx.traffic.get() ~= nil or math.sqrt((p.X - here.x) ^ 2 + (p.Y - here.z) ^ 2) < SELF
             else
-                table.insert(out, { name = p.Name, mp_id = p.MpId, x = p.X, z = p.Y, heading = p.Heading, time = p.Time })
+                table.insert(out, { name = p.Name, mp_id = p.MpId, x = p.X, z = p.Y, heading = (p.Heading / (2 * math.pi)) % 1, time = p.Time })
             end
         end
         -- not near the truck three times: someone else, on another server now, or gone
@@ -221,16 +229,28 @@ local function poll_live()
 end
 
 -- The other TruckersMP players within `radius` metres (default 1000, at most 3000) of the truck,
--- nearest first: { name, mp_id, x, z, distance, heading, time }, a few seconds late. Empty out of
--- TruckersMP, or with "Players around" off in this library's settings.
+-- nearest first: { name, mp_id, x, z, distance, heading, live, speed, time }; heading as the
+-- game's telemetry counts it (turns, 0 = north, counter-clockwise). live = true: from
+-- the TruckersMP client this frame, with speed in m/s; otherwise from the live map, a few seconds
+-- late, with its time. Empty out of TruckersMP, or with "Players around" off in this library's
+-- settings.
 function exports.players_near(radius)
     radius = math.clamp(tonumber(radius) or 1000, 1, AREA)
     live.asked = os.clock()
     if not here or not haulx.game.multiplayer or not haulx.settings.get("live_players") then return {} end
-    local out = {}
+    local out, have = {}, {}
+    local tr = haulx.traffic.get()
+    for _, p in (tr and tr.players or {}) do
+        local x, z = p.position[1], p.position[3]
+        local d = math.sqrt((x - here.x) ^ 2 + (z - here.z) ^ 2)
+        have[p.account] = true
+        if d <= radius then
+            table.insert(out, { name = p.name, mp_id = p.account, x = x, z = z, distance = math.floor(d), heading = p.heading, live = true, speed = p.speed })
+        end
+    end
     for _, p in live.players do
         local d = math.sqrt((p.x - here.x) ^ 2 + (p.z - here.z) ^ 2)
-        if d <= radius then
+        if d <= radius and not have[p.mp_id] then
             local q = table.clone(p)
             q.distance = math.floor(d)
             table.insert(out, q)
@@ -240,11 +260,14 @@ function exports.players_near(radius)
     return out
 end
 
--- The player on TruckersMP, found on its live map: { mp_id, name, server }, or nil while not
--- known. mp_id goes to player() for their profile.
+-- The player on TruckersMP: { mp_id, name, server }, or nil while not known. mp_id goes to
+-- player() for their profile; server, the id servers() gives, is known only from the TruckersMP
+-- client, so it is nil when the player was found on the live map instead.
 function exports.self()
     live.asked = os.clock()
-    return live.self
+    local tr = haulx.traffic.get()
+    if tr and tr.account ~= 0 then return { mp_id = tr.account, name = tr.name, server = tr.server } end
+    return live.self and { mp_id = live.self.mp_id, name = live.self.name }
 end
 
 function tick(t)

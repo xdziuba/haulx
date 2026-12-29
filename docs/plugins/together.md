@@ -168,10 +168,14 @@ Haulx comes with a library, `truckersmp`, that reads TruckersMP's public
 - `vtc(id)`, `vtc_members(id)`, `vtc_events(id)`: a virtual company, its members and events;
 - `game_time()`: the time on TruckersMP's servers, in minutes of game time;
 - `players_near([radius])`: the other players within `radius` metres (default 1000, at most
-  3000) of the truck, nearest first, `{ name, mp_id, x, z, distance, heading, time }`; empty out
-  of TruckersMP;
+  3000) of the truck, nearest first, `{ name, mp_id, x, z, distance, heading, live, speed, time }`,
+  `heading` in turns as the telemetry's. Near the truck they are live from the TruckersMP client
+  (`live = true`, with `speed` in m/s, as [`haulx.traffic`](api.md#haulxtraffic-api--2) gives
+  them); further out they come from TruckersMP's live map, a few seconds late, with its `time`.
+  Empty out of TruckersMP;
 - `self()`: the player on TruckersMP, `{ mp_id, name, server }`, or `nil` while not known; give
-  `mp_id` to `player()` for their profile;
+  `mp_id` to `player()` for their profile. `server`, the id `servers()` gives, is known only from
+  the TruckersMP client;
 - `error(what, [id])`: why the last read failed, if it did.
 
 Each gives what it has, or `nil` the first time, and sends `truckersmp.updated`

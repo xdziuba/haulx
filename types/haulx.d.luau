@@ -635,6 +635,26 @@ declare haulx: {
 		line: (id: string, points: { WorldPoint }, opts: { color: string?, width: number? }?) -> (),
 		clear: (id: string?) -> (),
 	},
+	-- The players around, live from the TruckersMP client (no permission); nil outside TruckersMP.
+	traffic: {
+		get: () -> Traffic?,
+	},
+}
+
+type Traffic = {
+	connected: boolean,
+	-- the server as servers() of the truckersmp library numbers them; the player's own account and name
+	server: number, account: number, name: string,
+	-- those the client has streamed in, nearest first
+	players: { TrafficPlayer },
+}
+type TrafficPlayer = {
+	-- id: the number above their truck this session; account: their TruckersMP account
+	id: number, account: number, name: string, tag: string,
+	-- world metres {x, y, z}; heading in turns as the telemetry counts it; velocity m/s, speed m/s across the ground
+	position: { number }, heading: number, velocity: { number }, speed: number,
+	-- width, height, length in metres (0 when unknown); distance from the player's truck in metres
+	size: { number }, distance: number,
 }
 
 type WorldPoint = { x: number, z: number }
