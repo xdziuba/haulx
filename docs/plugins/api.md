@@ -11,7 +11,8 @@ A plugin is a folder in `Documents/<game>/haulx/plugins/<id>/` with two files:
 Each plugin runs in its own Luau VM on the render thread. Changes to its files are
 picked up within a second while the game runs. An error, or one call whose Luau code runs
 longer than 50 ms, stops only that plugin; the Plugins tab shows the error. Time spent inside
-Haulx's own calls (drawing, the map) counts at most 1 ms each, but no call may take 2 s in all.
+Haulx's own calls (drawing, the map) counts at most 1 ms each, but no call may keep the game busy
+for 2 s in all (time the game itself stands still, loading or held up by the system, does not count).
 `perf` in the console shows how much of each frame every plugin takes.
 
 ## Testing without the game
