@@ -302,12 +302,13 @@ function on_hud(ui)
     -- game's menus and loading screens its clock stands at 0)
     local status = haulx.nav.status()
     local loaded = status ~= "off" and not status:find("^off:") and not status:find("^loading")
-    if not route and not (loaded and telemetry.game_time_min > 0) then return end
     local compact = haulx.settings.get("display") == "Compact"
-    if not route and compact then return end
+    -- nothing to show: while the player arranges the HUD, a card to place
+    local placeholder = not route and (compact or not (loaded and telemetry.game_time_min > 0))
+    if placeholder and not haulx.hud_editing() then return end
     local job = route and haulx.settings.get("job_card") and telemetry.job or nil
 
-    local height = (route and TURN_CARD + GAP or 0) + (compact and BAR or MAP)
+    local height = placeholder and TURN_CARD or (route and TURN_CARD + GAP or 0) + (compact and BAR or MAP)
     if job then height += GAP + JOB end
     local k = haulx.settings.get("size") / 100
     local w, h = ui:display_size()
@@ -317,6 +318,11 @@ function on_hud(ui)
     ui:canvas("widget", x - PAD * k, y - PAD * k, (WIDTH + 2 * PAD) * k, (height + 2 * PAD) * k, function()
         local c = palette()
         local top = PAD
+        if placeholder then
+            ui:draw_rect(PAD, top, WIDTH, TURN_CARD, c.card, { rounding = 14, shadow = true })
+            ui:draw_text(PAD + WIDTH / 2, top + TURN_CARD / 2, "Navigation", c.muted, { font = "rounded_heading", size = 22, align = "center", valign = "middle" })
+            return
+        end
         if route then
             turn_card(ui, c, route, PAD, top)
             top += TURN_CARD + GAP

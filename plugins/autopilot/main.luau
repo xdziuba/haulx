@@ -468,6 +468,11 @@ local H, PAD = 44, 44
 function on_hud(ui)
     if not haulx.settings.get("show_hud") then return end
     local p = pill()
+    -- while the player arranges the HUD, a pill to place
+    if not p and haulx.hud_editing() then
+        p = table.clone(ON)
+        p.title = "Autopilot"
+    end
     if not p then return end
     local w, sh = ui:display_size()
     local k = ui:scale()

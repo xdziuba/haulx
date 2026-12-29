@@ -1,0 +1,19 @@
+id = "discord_status"
+name = "Discord status"
+version = "0.1.0"
+description = "Shows what you are doing on your Discord profile while Discord runs on this computer: the cargo and where it goes, the kilometres left on Haulx's route, or the country you are driving through."
+summary = "Your job and drive on your Discord profile"
+author = "Haulx"
+icon = "M4 5 C7 3.5 11 3.5 14 5 L15.5 12 C13.5 14 11.5 14.5 11.5 14.5 L10.5 12.5 C9.5 12.8 8.5 12.8 7.5 12.5 L6.5 14.5 C6.5 14.5 4.5 14 2.5 12 Z M6.5 9 a1 1 0 1 0 0.01 0 M11.5 9 a1 1 0 1 0 0.01 0"
+color = "#5865F2"
+api = "2"
+permissions = ["discord"]
+
+[why]
+discord = "To show your job or drive on your Discord profile."
+
+[settings.show_km]
+type = "bool"
+label = "Kilometres left"
+hint = "From Haulx's route, when there is one"
+default = true

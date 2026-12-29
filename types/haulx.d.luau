@@ -584,7 +584,7 @@ declare haulx: {
 	},
 	-- API 2 (needs "discord"): Rich Presence through the Discord app on this computer
 	discord: {
-		presence: (activity: { app: string, details: string?, state: string?, large_image: string?, large_text: string?, start: number? }) -> (),
+		presence: (activity: { app: string?, details: string?, state: string?, large_image: string?, large_text: string?, start: number? }) -> (),
 		clear: () -> (),
 	},
 	audio: {

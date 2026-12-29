@@ -44,6 +44,7 @@ it, and writing plugins for it.
 - [The map](plugins/map.md): where the truck is, what is around, routes and marks of a plugin's own.
 - [Driving the truck](plugins/driving.md): steering, pedals and buttons.
 - [The internet](plugins/web.md): web requests, WebSockets and JSON.
+- [Beyond the game](plugins/outside.md): a web page for phones and overlays, links, sign-in, serial ports, UDP, controllers and Discord.
 - [Sound and music](plugins/sound.md): sounds, radio streams and YouTube.
 - [Testing your plugin](plugins/testing.md): `haulx-dev`, without the game.
 - [With a coding agent](plugins/agents.md): let Claude Code or another agent write it.

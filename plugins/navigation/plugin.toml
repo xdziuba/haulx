@@ -1,6 +1,6 @@
 id = "navigation"
 name = "Navigation"
-version = "0.11.0"
+version = "0.11.1"
 description = "Haulx works out its own route to the job's destination, or to a place you pick, from the game's map files. While you drive it shows the next turn with its lanes, a tilted map with the route, your speed and the limit, and when you will arrive. In the menu, its window has a map of the whole world to pick a destination on."
 summary = "Your route on a tilted map, turn by turn"
 author = "Haulx"
