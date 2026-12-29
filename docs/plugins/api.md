@@ -101,7 +101,7 @@ The truck: `engine_on`, `electric_on`, `retarder` (level, 0 off), `motor_brake`,
 
 ## `haulx` table
 
-- `haulx.log.info/ok/warn/error(msg)`: to the console and `logs/haulx.log` (`print` = `info`); `ok` reports something done (green, under the console's Done filter);
+- `haulx.log.info/ok/warn/error(...)`: to the console and `logs/haulx.log`, every argument as `tostring` gives it with a space between (`print` = `info`); `ok` reports something done (green, under the console's Done filter);
 - `haulx.settings.get(key)`;
 - `haulx.storage.get(key)`, `haulx.storage.set(key, value)`: booleans, numbers, strings and tables of them
   (lists and string keys), `nil` deletes; at most 1 MB a plugin; saved in `data/<id>/storage.toml`;

@@ -1,0 +1,14 @@
+id = "truckersmp"
+name = "TruckersMP data"
+version = "0.1.0"
+description = "A library other plugins use to show TruckersMP's public data: its servers and how full they are, a player's profile and company, the events of today and the coming days, and virtual companies with their members. It reads TruckersMP's public web API, a little at a time, and keeps what it got for a while. It is not made by TruckersMP."
+summary = "TruckersMP's servers, players, events and companies, for other plugins"
+author = "Haulx"
+icon = "M9 2.5 A6.5 6.5 0 1 0 9.01 2.5 Z M2.5 9 H15.5 M9 2.5 C6.5 5 6.5 13 9 15.5 M9 2.5 C11.5 5 11.5 13 9 15.5"
+color = "#B92033"
+api = "2"
+library = true
+permissions = ["net"]
+
+[why]
+net = "To read TruckersMP's public data (api.truckersmp.com) for the plugins that show it."

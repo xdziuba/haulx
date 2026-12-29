@@ -124,6 +124,10 @@ function exports.rows()
 end
 ```
 
+Answer at once, with what you have: a call cannot wait for the web. When something new arrives,
+send an event (`haulx.events.emit("updated", { what = "rows" })`), so the plugins using you call
+again then, not every frame: each call copies its answer from one plugin to the other.
+
 The player does not switch a library on or off. Haulx starts it while a plugin that is on
 `requires` it, and stops it when none does. It is listed under **Libraries** in the Plugins page,
 with the plugins using it, and keeps its own Settings and About tabs: a library's settings (a
@@ -148,6 +152,36 @@ Radio offers:
 
 And it sends `radio.track`, with what `now_playing()` gives, whenever it changes. The example
 [`now_playing`](../../examples/now_playing) shows it on the screen.
+
+## TruckersMP data
+
+Haulx comes with a library, `truckersmp`, that reads TruckersMP's public
+[web API](https://docs.truckersmp.com/web-api/). Put `requires = ["truckersmp"]` in your
+`plugin.toml`; it asks the player for `net` the first time. It is not made by TruckersMP.
+
+- `servers()`: every server, `{ name, shortname, game, online, players, queue, maxplayers,
+  speedlimiter, collisions, promods, event, ... }`;
+- `player(id)`: a player by TruckersMP ID or SteamID64, `{ name, avatar, joinDate, banned,
+  bannedUntil, groupName, vtc = { id, name, tag, inVTC }, ... }`; `bans(id)`: their last bans;
+- `events()`: `{ featured, today, now, upcoming }`, lists of events `{ name, server, departure,
+  arrive, start_at, url, ... }` without their descriptions;
+- `vtc(id)`, `vtc_members(id)`, `vtc_events(id)`: a virtual company, its members and events;
+- `game_time()`: the time on TruckersMP's servers, in minutes of game time;
+- `error(what, [id])`: why the last read failed, if it did.
+
+Each gives what it has, or `nil` the first time, and sends `truckersmp.updated`
+(`{ what = "player", id = 1 }`, with `error` when it failed) once the answer is in. The fields
+are TruckersMP's own, as their documentation names them. Answers are kept for a minute
+(servers) to ten (players and companies), and the library asks for one thing a second at most.
+
+```lua
+local tmp = haulx.plugin("truckersmp")
+local servers = tmp.call("servers") or {}
+
+haulx.events.on("truckersmp.updated", function(d)
+    if d.what == "servers" then servers = tmp.call("servers") or servers end
+end)
+```
 
 ## Trying it
 

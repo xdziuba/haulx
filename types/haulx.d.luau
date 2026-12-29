@@ -455,10 +455,10 @@ declare haulx: {
 		command: (name: string, help: string, run: (args: { string }) -> string?) -> (),
 	},
 	log: {
-		info: (msg: string) -> (),
-		ok: (msg: string) -> (),
-		warn: (msg: string) -> (),
-		error: (msg: string) -> (),
+		info: (...any) -> (),
+		ok: (...any) -> (),
+		warn: (...any) -> (),
+		error: (...any) -> (),
 	},
 	settings: {
 		get: (key: string) -> Value?,
