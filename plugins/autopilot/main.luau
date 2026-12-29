@@ -56,6 +56,7 @@ local wait = 0 -- seconds to the next cruise press
 local cruise_to, cruise_why = nil, "" -- km/h the cruise is being set to, and why
 -- why: max, limit, corner, stop or own (autopilot's throttle); metres to the stop
 local reason, stop_in = "max", 0
+local lead_name, lead_room, lead_v = "", 0, 0 -- the player followed: name, m to spare, m/s
 local pedals = false -- holding the pedals lease
 local braking = false
 local own = false -- the cruise control off for autopilot's own driving (braking, or slow)
@@ -163,8 +164,45 @@ local function corner_speed(pts, grip)
     return best, at
 end
 
--- The game's cruise control kept at the speed limit, and down for corners ahead; braking where
--- it does not slow enough, and the throttle where it cannot go slow enough.
+-- TruckersMP: a player on the lane ahead, live from the TruckersMP client: the gap to them (m,
+-- from the cab to their back), their speed along the lane (m/s, 0 coming the other way) and
+-- them, or nil.
+local LEAD_WIDE = 2.2 -- m from the lane's middle
+local LEAD_GAP = 10 -- m kept to a player standing
+local LEAD_TIME = 2.5 -- s kept to a player moving
+local CAB = 3 -- m from the truck's position to its front
+local function lead(pts)
+    local tr = haulx.game.multiplayer and haulx.traffic.get()
+    if not tr then return nil end
+    local gap, speed, who
+    for _, p in tr.players do
+        if p.distance < CORNERS_AHEAD then
+            local x, z = p.position[1], p.position[3]
+            local d = 0
+            for i = 2, #pts do
+                local ax, az = pts[i - 1][1], pts[i - 1][2]
+                local sx, sz = pts[i][1] - ax, pts[i][2] - az
+                local len = math.sqrt(sx * sx + sz * sz)
+                if len > 0 then
+                    local u = ((x - ax) * sx + (z - az) * sz) / len
+                    local off = math.abs((x - ax) * sz - (z - az) * sx) / len
+                    if u >= 0 and u <= len and off < LEAD_WIDE then
+                        local g = d + u - CAB - p.size[3] / 2
+                        if not gap or g < gap then
+                            gap, speed, who = g, math.max((p.velocity[1] * sx + p.velocity[3] * sz) / len, 0), p
+                        end
+                        break
+                    end
+                    d += len
+                end
+            end
+        end
+    end
+    return gap, speed, who
+end
+
+-- The game's cruise control kept at the speed limit, and down for corners ahead and players in
+-- the way; braking where it does not slow enough, and the throttle where it cannot go slow enough.
 local function keep_speed(t, dt, pts, was_cruising, to_end)
     wait -= dt
     cruise_to = nil
@@ -191,6 +229,19 @@ local function keep_speed(t, dt, pts, was_cruising, to_end)
         want, why = corner, string.format("corner in %d m", at)
         reason = "corner"
     end
+    -- behind a player: as fast as they go with a gap of LEAD_TIME, and slow enough to stop
+    -- LEAD_GAP behind them if they do
+    local gap, v, who = lead(pts)
+    if gap then
+        local room = gap - LEAD_GAP
+        local follow = math.max(0, math.min(v + math.clamp((room - v * LEAD_TIME) * 0.1, -3, 3), math.sqrt(v * v + 2 * STOPPING * math.max(room, 0))))
+        if follow < want then
+            want, why = follow, string.format("%s %d m ahead", who.name, math.max(gap, 0))
+            reason, corner, stop_in = "player", follow, math.max(gap, 0)
+            local cut_at = utf8.offset(who.name, 17)
+            lead_name, lead_room, lead_v = cut_at and who.name:sub(1, cut_at - 1) .. "…" or who.name, room, v
+        end
+    end
     -- down to a stop where the route ends
     local stop = to_end and math.sqrt(2 * STOPPING * math.max(to_end - STOP_SHORT, 0)) or math.huge
     if stop < want then
@@ -204,13 +255,21 @@ local function keep_speed(t, dt, pts, was_cruising, to_end)
     -- for); the throttle while slower than the cruise control goes, moving, and off its own
     local throttle, brake = 0, 0
     local over = t.speed - want
-    local stopping = want < 1 and stop <= want
+    local stopping = want < 1 and (stop <= want or reason == "player")
     -- toward the stop the brakes come in sooner: coasting alone runs past it
     local over_by = reason == "stop" and 0.3 or BRAKE_OVER
     if corner <= want and (over > over_by or stopping and t.speed > 0.2) then
         -- firmly at the very end, or it creeps past
         brake = math.clamp(over * (reason == "stop" and 0.25 or BRAKE_PER), stopping and 0.3 or 0.05, BRAKE_MOST)
+        if reason == "player" then
+            -- as hard as down to their speed in the room there is needs (full braking: about 6 m/s²)
+            local need = (t.speed ^ 2 - lead_v ^ 2) / (2 * math.max(lead_room, 1))
+            brake = math.clamp(need / 6, stopping and 0.3 or 0.05, BRAKE_MOST)
+        end
         cruise_why ..= ", braking"
+    elseif stopping and reason == "player" then
+        -- standing behind them: held, the player drives off when they do
+        brake = 0.3
     elseif (want < LOW or own) and not cruising and t.speed > MOVING then
         throttle = math.clamp((want - t.speed) * THROTTLE_PER, 0, THROTTLE_MOST)
         cruise_why ..= ", own throttle"
@@ -416,6 +475,7 @@ local ICONS = {
     right = "M4 14 V9 C4 6 6 5 12 5 M9.5 2.5 L12 5 L9.5 7.5",
     left = "M12 14 V9 C12 6 10 5 4 5 M6.5 2.5 L4 5 L6.5 7.5",
     own = "M3 14 H7 L8 4 H4 Z",
+    ahead = "M4 3 H12 V12 H4 Z M5 12 V14 M11 12 V14",
     stop = "M4 15 V2 M4 2.5 H12 L10.5 5 L12 7.5 H4",
     hold = "M5 3 V13 M11 3 V13",
     key = "M2 4 H14 V12 H2 Z",
@@ -439,6 +499,8 @@ local function pill()
             local kmh = string.format("%d km/h", math.floor(cruise_to + 0.5))
             if reason == "stop" then
                 p.value, p.detail, p.icon, p.color = string.format("%d m", math.floor(stop_in / 10 + 0.5) * 10), "to the stop", ICONS.stop, GREEN
+            elseif reason == "player" then
+                p.value, p.detail, p.icon, p.color = string.format("%d m", math.floor(stop_in + 0.5)), "behind " .. lead_name, ICONS.ahead, YELLOW
             elseif reason == "corner" then
                 p.value, p.detail, p.icon, p.color = kmh, "for the bend", ICONS.corner, YELLOW
             elseif reason == "own" then

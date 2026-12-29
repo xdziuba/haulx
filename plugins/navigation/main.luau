@@ -110,8 +110,26 @@ end
 
 local options = nil
 
+-- Other TruckersMP players as dots on the maps, live from the TruckersMP client.
+local PLAYER = "#6EC1FF"
+local shown = {} -- mark ids on the maps now
+local function show_players()
+    local tr = haulx.game.multiplayer and haulx.settings.get("players") and haulx.traffic.get()
+    local now = {}
+    for _, p in (tr and tr.players or {}) do
+        local id = "player" .. p.id
+        now[id] = true
+        haulx.world.mark(id, { x = p.position[1], z = p.position[3], color = PLAYER, label = p.name })
+    end
+    for id in shown do
+        if not now[id] then haulx.world.clear(id) end
+    end
+    shown = now
+end
+
 function tick(t, dt)
     telemetry = t
+    show_players()
     local o = { shortest = haulx.settings.get("route") == "Shortest", ferries = haulx.settings.get("ferries") }
     if not options or o.shortest ~= options.shortest or o.ferries ~= options.ferries then
         options = o

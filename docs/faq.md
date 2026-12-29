@@ -15,8 +15,9 @@ without permissions can only draw on screen and read telemetry.
 
 ## Does it work on TruckersMP?
 
-It starts under TruckersMP, and plugins can tell when it runs there, but Haulx is made for single
-player for now. Autopilot does not see other players. Check TruckersMP's rules before you use
+Yes. The TruckersMP client loads Haulx as one of its plugins, so Navigation shows the players
+around you on its map, and Autopilot slows down and stops for players on its lane ahead (see
+[Autopilot on TruckersMP](autopilot.md#on-truckersmp)). Check TruckersMP's rules before you use
 driving aids there.
 
 ## Does it work with my DLCs?

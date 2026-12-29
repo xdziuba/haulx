@@ -59,6 +59,7 @@ setting off, or turn Navigation off, and Haulx gives the panel back when you clo
 | Map | 3D (tilted) or Flat |
 | Map zoom | Near, Normal or Far |
 | Show the job and damage | the job card under the map |
+| Other players on the map | on TruckersMP, the players around you as dots on the map and the world map |
 | Prefer | Fastest or Shortest route |
 | Ferries and the Channel tunnel | allowed in routes, or not |
 | Fuel station when the tank runs low | see above |

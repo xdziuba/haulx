@@ -81,5 +81,13 @@ road it is on and goes straight where it can.
 
 ## On TruckersMP
 
-Autopilot runs on TruckersMP too, but it does not see other players, and TruckersMP's rules may
-not allow driving aids. Read the rules before you use it there.
+Autopilot runs on TruckersMP too. It sees the players the TruckersMP client shows around you: it
+slows down for one on its lane ahead, keeps about two and a half seconds behind, and stops about
+10 m behind one that stops. When they drive off, you drive off, and it takes over again. The top
+bar says whom it is following.
+
+It does not steer around players or change lanes for them, and it sees only those the client has
+loaded around you. Stay ready to brake. TruckersMP's rules may not allow driving aids, so read them
+before you use it there.
+
+The TruckersMP client loads Haulx as one of its plugins. If it asks, allow Haulx.
