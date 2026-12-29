@@ -167,12 +167,24 @@ Haulx comes with a library, `truckersmp`, that reads TruckersMP's public
   arrive, start_at, url, ... }` without their descriptions;
 - `vtc(id)`, `vtc_members(id)`, `vtc_events(id)`: a virtual company, its members and events;
 - `game_time()`: the time on TruckersMP's servers, in minutes of game time;
+- `players_near([radius])`: the other players within `radius` metres (default 1000, at most
+  3000) of the truck, nearest first, `{ name, mp_id, x, z, distance, heading, time }`; empty out
+  of TruckersMP;
+- `self()`: the player on TruckersMP, `{ mp_id, name, server }`, or `nil` while not known; give
+  `mp_id` to `player()` for their profile;
 - `error(what, [id])`: why the last read failed, if it did.
 
 Each gives what it has, or `nil` the first time, and sends `truckersmp.updated`
 (`{ what = "player", id = 1 }`, with `error` when it failed) once the answer is in. The fields
 are TruckersMP's own, as their documentation names them. Answers are kept for a minute
 (servers) to ten (players and companies), and the library asks for one thing a second at most.
+
+The players around come from the tracker behind TruckersMP's live map, which is not part of
+their documented API: they are a few seconds late, and may stop coming if the tracker changes.
+The library reads the area around the truck every 5 s while a plugin asks for them (and stops
+30 s after the last call), sends `truckersmp.updated` with `{ what = "players" }`, and finds the
+player (`self`) as the one on the map where the truck is. The player can turn it off with
+**Players around** in the library's settings.
 
 ```lua
 local tmp = haulx.plugin("truckersmp")

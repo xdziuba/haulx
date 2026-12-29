@@ -122,7 +122,7 @@ Other options: `--hud-edit` (the HUD while the player arranges it: check a widge
 still shows), `--with ../other` (run plugins the one being written requires or calls; `check` and `run`
 fail without them), `--map "<game folder>"` (read the map from the user's installed game, for a plugin
 using `haulx.world` or `haulx.nav`; ask the user where the game is), `--set key=value` (a plugin setting), `--deny net,audio` (refuse permissions:
-the plugin then waits for approval and does not run), `--game ats`, `--seconds n`,
+the plugin then waits for approval and does not run), `--game ats`, `--multiplayer` (as on TruckersMP), `--seconds n`,
 `--out <folder>` (default `./haulx-dev-out`: the report, the pictures and `haulx.log`).
 
 `--scenario` also takes a drive the user recorded in the game (`record` in the Haulx console, then

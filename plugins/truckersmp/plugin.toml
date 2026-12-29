@@ -11,4 +11,10 @@ library = true
 permissions = ["net"]
 
 [why]
-net = "To read TruckersMP's public data (api.truckersmp.com) for the plugins that show it."
+net = "To read TruckersMP's public data (api.truckersmp.com) and the players around you on its live map, for the plugins that show them."
+
+[settings.live_players]
+type = "bool"
+label = "Players around"
+hint = "From TruckersMP's live map, a few seconds late, while a plugin asks for them"
+default = true

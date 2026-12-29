@@ -147,6 +147,108 @@ function exports.error(what, id)
     return c and c.err
 end
 
-function tick()
+-- ---- players around, from TruckersMP's live map ------------------------------------------
+
+-- Not in TruckersMP's documented API: the tracker its live map reads, a few seconds late.
+local TRACKER = "https://tracker.ets2map.com/v3"
+local EVERY = 5 -- seconds between reads of the area around the truck
+local AREA = 3000 -- metres each way
+local UNUSED = 30 -- stop reading this long after the last call
+local live = { players = {}, at = nil, asked = -math.huge, busy = false, last = -math.huge, self = nil, missed = 0, looked = -math.huge }
+local here -- the truck's {x, z}
+
+local function tracker(path, done)
+    live.busy, live.last = true, os.clock()
+    haulx.http.get(TRACKER .. path, function(res, err)
+        live.busy = false
+        local ok, body = false, nil
+        if res and res.status == 200 then ok, body = pcall(haulx.json.decode, res.body) end
+        if not ok or type(body) ~= "table" or type(body.Data) ~= "table" then
+            live.err = err or (res and "HTTP " .. res.status) or "no answer"
+            return
+        end
+        live.err = nil
+        done(body.Data)
+    end)
+end
+
+-- How far the map's player may be from the truck: it is a few seconds late, and the truck moves.
+local SELF = 250
+
+-- Which server the player is on: theirs is the player nearest the truck. Kept while that one
+-- stays near the truck, so someone passing is soon dropped.
+local function find_self(all)
+    local best, best_d = nil, SELF
+    for _, p in all do
+        local d = math.sqrt((p.X - here.x) ^ 2 + (p.Y - here.z) ^ 2)
+        if d < best_d then best, best_d = p, d end
+    end
+    live.self = best and { mp_id = best.MpId, name = best.Name, server = best.ServerId }
+    live.missed = 0
+    if live.self then haulx.events.emit("updated", { what = "self" }) end
+end
+
+local function poll_live()
+    local now = os.clock()
+    if not here or live.busy or not haulx.game.multiplayer or not haulx.settings.get("live_players") then return end
+    if now - live.asked > UNUSED then return end
+    if not live.self then
+        -- the whole map once, about 100 kB, to find the player; again after a minute
+        if now - live.looked < 60 then return end
+        live.looked = now
+        tracker("/fullmap", find_self)
+        return
+    end
+    if now - live.last < EVERY then return end
+    local q = string.format("/area?x1=%d&y1=%d&x2=%d&y2=%d&server=%d", here.x - AREA, here.z + AREA, here.x + AREA, here.z - AREA, live.self.server)
+    tracker(q, function(list)
+        local out, seen = {}, false
+        for _, p in list do
+            if p.MpId == live.self.mp_id then
+                seen = math.sqrt((p.X - here.x) ^ 2 + (p.Y - here.z) ^ 2) < SELF
+            else
+                table.insert(out, { name = p.Name, mp_id = p.MpId, x = p.X, z = p.Y, heading = p.Heading, time = p.Time })
+            end
+        end
+        -- not near the truck three times: someone else, on another server now, or gone
+        live.missed = if seen then 0 else live.missed + 1
+        if live.missed >= 3 then
+            live.self, live.looked = nil, -math.huge
+        end
+        live.players, live.at = out, os.clock()
+        haulx.events.emit("updated", { what = "players" })
+    end)
+end
+
+-- The other TruckersMP players within `radius` metres (default 1000, at most 3000) of the truck,
+-- nearest first: { name, mp_id, x, z, distance, heading, time }, a few seconds late. Empty out of
+-- TruckersMP, or with "Players around" off in this library's settings.
+function exports.players_near(radius)
+    radius = math.clamp(tonumber(radius) or 1000, 1, AREA)
+    live.asked = os.clock()
+    if not here or not haulx.game.multiplayer or not haulx.settings.get("live_players") then return {} end
+    local out = {}
+    for _, p in live.players do
+        local d = math.sqrt((p.x - here.x) ^ 2 + (p.z - here.z) ^ 2)
+        if d <= radius then
+            local q = table.clone(p)
+            q.distance = math.floor(d)
+            table.insert(out, q)
+        end
+    end
+    table.sort(out, function(a, b) return a.distance < b.distance end)
+    return out
+end
+
+-- The player on TruckersMP, found on its live map: { mp_id, name, server }, or nil while not
+-- known. mp_id goes to player() for their profile.
+function exports.self()
+    live.asked = os.clock()
+    return live.self
+end
+
+function tick(t)
+    if t.position then here = { x = t.position[1], z = t.position[3] } end
     pump()
+    poll_live()
 end
