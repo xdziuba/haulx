@@ -514,14 +514,15 @@ Distances and times are as the game shows them (map scale applied, game minutes)
   way, in the order driven: `{ x, z, name }` (a world point; `name` shown, default "Your stop") or
   `{ city, company }` (tokens). The route goes through each in turn; one is taken off the list
   when the truck gets there (within ~60 m). `stops()` gives `{ name, x, z }`;
-- `haulx.nav.lane([metres]) -> Lane?`: the lane the truck is in, from the game's map:
+- `haulx.nav.lane([metres], [{ stay = true }]) -> Lane?`: the lane the truck is in, from the game's map:
   `offset` (metres the truck is right of its middle), `lane` (from the left, 1 the first),
   `lanes` (how many go this way), `road` (false in an intersection) and `points`, its middle
   from beside the truck on for about `metres` (default 60) as world `{x, z}` pairs, on into
   the lanes that follow (along the navigation's route where they part, else the straightest).
   With a route, where the truck's lane leaves it ahead and a lane beside stays on it, `points`
   move over into that one and `change` is -1 (left) or 1 (right), else 0; `lane`, `lanes` and
-  `offset` are then of the lane moved into. Other traffic is not looked at. Nil before the map
+  `offset` are then of the lane moved into; with `stay = true` it keeps to the truck's own lane
+  (`change` 0), to wait before moving over. Other traffic is not looked at. Nil before the map
   is read or off the lanes. Cheap enough to call every `tick`;
 - `haulx.nav.ahead([metres]) -> { {x, z} }?`: the route ahead of the truck, from the point on
   it nearest the truck, `metres` along it (default 500; world metres, the way the truck goes:

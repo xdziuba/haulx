@@ -38,8 +38,8 @@ the game, or Haulx installed.
   `haulx.server` page or send it UDP while it runs;
 - `--deny net,audio`: refuse permissions, to see what the player sees then;
 - `--multiplayer`: your plugin sees TruckersMP (`haulx.game.multiplayer` is true), and
-  `haulx.traffic` gives two players around the truck: one 40 m ahead on its lane, a little slower,
-  and one coming the other way.
+  `haulx.traffic` gives three players around the truck: one 40 m ahead on its lane, a little
+  slower, one beside it on the left and one coming the other way.
 - `--game ats`, `--seconds 10`, `--out <folder>`, `--json`.
 
 ```

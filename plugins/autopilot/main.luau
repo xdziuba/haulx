@@ -64,6 +64,9 @@ local cut = false -- the cruise control turned off by the game, standing or near
 local grab = 0 -- seconds to the next try for the pedals lease
 local blink = 0 -- the side autopilot put the indicator on: -1 left, 1 right
 local blinking = 0 -- the side the indicator is on, last seen
+-- A lane change the route wants: the side, how long it has been signalled, the side waited for
+-- (0 once going over) and who is in the way, if anyone.
+local pending, signalled, waiting, blocked = 0, 0, 0, nil
 local blink_wait = 0
 
 -- The game's own cruise control (adaptive, if that is on in its settings) off again, if lane
@@ -314,7 +317,7 @@ end
 local function indicate(t, dt, lane, route, look_m)
     blink_wait -= dt
     if blink_wait > 0 then return end
-    local side = lane.change
+    local side = lane.change ~= 0 and lane.change or waiting
     local turn = route and route.turns[1]
     if side == 0 and turn and turn.metres < look_m then
         local keep = turn.kind == "keep_left" or turn.kind == "keep_right"
@@ -375,6 +378,32 @@ local function arrival(t, route)
     return straight
 end
 local lane_change = 0
+local SIGNAL_FIRST = 2 -- s the indicator is on before going over
+local TRAILER = 14 -- m from the truck's position back to the end of its trailer
+
+-- TruckersMP: a player in the lane beside on `side` (-1 left, 1 right), from beside the trailer
+-- to just ahead of the cab, further back and ahead the faster they close: their name, or nil.
+local function side_taken(t, side)
+    local tr = haulx.game.multiplayer and haulx.traffic.get()
+    if not tr then return nil end
+    local a = t.orientation[1] * 2 * math.pi
+    local dx, dy = -math.sin(a), -math.cos(a)
+    for _, p in tr.players do
+        if p.distance < 150 then
+            local vx, vy = p.position[1] - t.position[1], p.position[3] - t.position[3]
+            local fwd = vx * dx + vy * dy
+            local across = (vx * -dy + vy * dx) * side
+            local v = p.velocity[1] * dx + p.velocity[3] * dy
+            local half = p.size[3] / 2
+            local behind = TRAILER + half + 10 + math.max(v - t.speed, 0) * 4
+            local ahead = CAB + half + 5 + math.max(t.speed - v, 0) * 2
+            -- not one coming the other way
+            if v > -1 and across > 1.5 and across < 6.5 and fwd > -behind and fwd < ahead then return p.name end
+        end
+    end
+    return nil
+end
+
 -- The last lane long enough to steer by, how long it has stood in, and how far driven since: an
 -- intersection's lanes overlap, and for a moment the one found may end just ahead (a wrong one).
 local good, held, gone = nil, 0, 0
@@ -403,7 +432,24 @@ function tick(t, dt)
     end
     if t.paused then return end
     local look = math.max(8, t.speed * haulx.settings.get("look"))
-    local lane = haulx.nav.lane(math.max(look + 20, CORNERS_AHEAD))
+    local reach = math.max(look + 20, CORNERS_AHEAD)
+    local lane = haulx.nav.lane(reach)
+    -- over to another lane: the indicator first, then once the lane beside is clear (and back, if
+    -- someone comes before the truck is halfway over)
+    if lane and lane.change ~= 0 then
+        if lane.change ~= pending then pending, signalled = lane.change, 0 end
+        signalled += dt
+        blocked = side_taken(t, lane.change)
+        local first = haulx.settings.get("blinkers") and SIGNAL_FIRST or 0
+        local here = (signalled < first or blocked) and haulx.nav.lane(reach, { stay = true })
+        if here and #here.points >= 2 then
+            waiting, lane = pending, here
+        else
+            waiting = 0
+        end
+    else
+        pending, signalled, waiting, blocked = 0, 0, 0, nil
+    end
     local short = lane and #lane.points >= 2 and length(lane.points) < look + 10
     if lane and #lane.points >= 2 and not short then
         good, held, gone = lane, 0, 0
@@ -491,6 +537,10 @@ local function pill()
         if speed < MIN_SPEED then
             p.dot, p.dot_ink = GREY, "#FFFFFF"
             p.value, p.detail, p.icon, p.color = "Holding", "standing still", ICONS.hold, SOFT
+        elseif waiting ~= 0 then
+            p.title = "Changing lane"
+            local right = waiting > 0
+            p.value, p.detail, p.icon, p.color = right and "Right" or "Left", blocked and "waiting for " .. blocked or "signalling", right and ICONS.right or ICONS.left, blocked and YELLOW or GREEN
         elseif lane_change ~= 0 then
             p.title = "Changing lane"
             local right = lane_change > 0

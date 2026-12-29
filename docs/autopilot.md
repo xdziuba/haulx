@@ -32,7 +32,10 @@ A small bar at the top of the screen says what Autopilot is doing:
 |---|---|
 | **Autopilot** · 80 km/h limit | driving, cruise control at the limit |
 | **Autopilot** · 47 km/h for the bend | slowing for a corner ahead |
+| **Changing lane** · Right, signalling | the indicator on before it moves over |
+| **Changing lane** · Left, waiting for (name) | on TruckersMP: a player is in the lane beside |
 | **Changing lane** · Right, for the route | moving over for a turn or an exit |
+| **Autopilot** · 30 m behind (name) | on TruckersMP: following a player on its lane |
 | **Autopilot** · Holding, standing still | stopped in traffic or at lights; it carries on when you move off |
 | **Steering is yours** | you turned the wheel; it let go |
 | **Let go of the wheel**, then try again | you were still steering when you pressed the key |
@@ -57,11 +60,15 @@ Below 30 km/h, where the game's cruise control does not work, Autopilot uses the
 ## Turns and lanes
 
 Autopilot follows Navigation's route. Where the route turns off, it moves into a lane that goes
-that way in good time, with the indicator on, and takes the turn. Without a route it stays on the
-road it is on and goes straight where it can.
+that way in good time and takes the turn. Before it moves over, the indicator is on for two
+seconds. Without a route it stays on the road it is on and goes straight where it can.
+
+On TruckersMP it also waits until the lane beside is clear of players, from beside the trailer
+to just ahead of the cab, and further back for one coming up faster. If one comes alongside
+before the truck is halfway over, it goes back into its lane.
 
 > [!CAUTION]
-> It does not look for vehicles beside you before it changes lanes. Check your mirrors, and take
+> In single player it does not see the game's traffic beside you. Check your mirrors, and take
 > the wheel if a lane change is not safe.
 
 ## Settings
@@ -86,7 +93,7 @@ slows down for one on its lane ahead, keeps about two and a half seconds behind,
 10 m behind one that stops. When they drive off, you drive off, and it takes over again. The top
 bar says whom it is following.
 
-It does not steer around players or change lanes for them, and it sees only those the client has
+It does not steer around players or overtake them, and it sees only those the client has
 loaded around you. Stay ready to brake. TruckersMP's rules may not allow driving aids, so read them
 before you use it there.
 

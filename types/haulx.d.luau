@@ -613,7 +613,8 @@ declare haulx: {
 		places: () -> { { city: string, city_name: string, company: string, company_name: string, x: number, z: number } },
 		destination: () -> { city: string?, company: string?, x: number?, z: number?, stop: string? }?,
 		ahead: (metres: number?) -> { { number } }?,
-		lane: (metres: number?) -> { offset: number, lane: number, lanes: number, road: boolean, change: number, points: { { number } } }?,
+		-- opts.stay: the lane the truck is in, not over to the one the route wants (change is 0)
+		lane: (metres: number?, opts: { stay: boolean? }?) -> { offset: number, lane: number, lanes: number, road: boolean, change: number, points: { { number } } }?,
 		set_options: (opts: { shortest: boolean?, ferries: boolean? }) -> (),
 		stops: () -> { { name: string, x: number, z: number } },
 		set_stops: (stops: { { x: number?, z: number?, name: string?, city: string?, company: string? } }) -> (),
