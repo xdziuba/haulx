@@ -29,7 +29,7 @@ what it did, with pictures: see [Testing your plugin](testing.md).
 | `summary` | optional one line under its name in the plugin list (else the description's first sentence) |
 | `author` | optional, shown as "by …" |
 | `warning` | optional caution the player should read first (a beta, a risk), boxed at the top of the plugin's Settings and About tabs |
-| `icon` | optional SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on your plugin's tile: in the plugin list, your windows' title bars, the dock and your notifications |
+| `icon` | optional, your plugin's tile in the plugin list, your windows' title bars, the dock and your notifications: a picture in its folder (`"icon.png"`; PNG, JPEG, WebP or GIF, square, 128×128 or more), which fills the tile, or SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on it |
 | `color` | optional `#RRGGBB` for that tile (shading a little lighter to darker); unset, one is picked from your id |
 | `api` | `"2"` (plugins made for `"1"` still run) |
 | `permissions` | from `net`, `audio`, `youtube`, `input.steering`, `input.pedals`, `input.buttons`, `fs.assets`, `game.hud`, `nav.destination`, `server`, `server.lan`, `serial`, `udp`, `udp.lan`, `controllers`, `discord`; the player allows them when turning the plugin on, and again when a new version asks for more |

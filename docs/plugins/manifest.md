@@ -30,7 +30,7 @@ audio = "To play a short alarm when the fuel runs low."
 | `summary` | one line under the name in the list; else the description's first sentence |
 | `author` | shown as "by …" |
 | `warning` | a caution boxed at the top of its Settings and About tabs: a beta, a risk |
-| `icon` | SVG path data on an 18×18 grid (`M L H V C A Z`), drawn as white lines on the plugin's tile |
+| `icon` | a picture in the plugin's folder (`"icon.png"`: PNG, JPEG, WebP or GIF), or SVG path data on an 18×18 grid (`M L H V C A Z`) drawn as white lines on the plugin's tile |
 | `color` | `#RRGGBB` for that tile; unset, one is picked from the id |
 | `api` | `"2"`, the API version these pages describe. Plugins made for `"1"` still run |
 | `permissions` | what it asks for: see below |
@@ -43,8 +43,11 @@ audio = "To play a short alarm when the fuel runs low."
 | `[settings.<key>]` | a setting: see below |
 
 > [!TIP]
-> A good `icon` and `color` make your plugin easy to find in the list and the dock. Draw the icon
-> in any vector editor on an 18×18 canvas and copy the path's `d`.
+> A good `icon` and `color` make your plugin easy to find in the list and the dock. The easiest
+> is a picture: a square PNG of 128×128 pixels or more next to `plugin.toml`, with `icon =
+> "icon.png"`. It fills the tile, rounded like the others (cut square from its middle if it is
+> not), and shows over `color` where it is see-through. For white lines like the built-in
+> plugins', draw the icon in any vector editor on an 18×18 canvas and copy the path's `d`.
 
 ## Permissions
 
