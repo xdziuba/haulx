@@ -54,7 +54,9 @@ Players find plugins in the menu's **Get plugins** page, which reads
 ```
 
 `id` and `version` are those in your `plugin.toml`, and `permissions` what it asks for (players
-see them before installing). The zip must be on `github.com`. Haulx installs exactly the file with
+see them before installing). A library adds `"library": true`, and a plugin that needs one adds
+its `requires`, as in its `plugin.toml` (`"requires": ["sheets"]`): installing the plugin installs
+the libraries it needs that are in the catalogue. The zip must be on `github.com`. Haulx installs exactly the file with
 that checksum, so a new version is a new release and a pull request that changes `version`, `zip`
 and `sha256`.
 

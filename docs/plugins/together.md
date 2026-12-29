@@ -82,7 +82,61 @@ requires = ["radio>=0.5", "planner"]
 
 Haulx then starts the plugins you need before yours. While one of them is turned off, missing or
 older, your plugin does not start, and the player sees why: "needs the plugin radio 0.5 or newer
-turned on". It starts by itself once that plugin is turned on.
+turned on". It starts by itself once that plugin is turned on. A library you require is started
+for you (see below), so the player never turns it on.
+
+## Writing a library
+
+A library is a plugin other plugins use, with no window and no HUD of its own: a client for a web
+service, shared maths, a list of places. Say so in its `plugin.toml`:
+
+```toml
+id = "sheets"
+name = "Sheets"
+version = "0.1.0"
+api = "2"
+library = true
+summary = "Reads and writes shared spreadsheets, for other plugins"
+permissions = ["net"]
+```
+
+and put what it offers in `exports`, as above. A call returns straight away, so a library that
+reads the web keeps what it got and hands that out:
+
+```lua
+local rows = {}
+
+local function refresh()
+    haulx.http.get("https://sheets.example.com/jobs", function(res, err)
+        if res and res.status == 200 then
+            rows = haulx.json.decode(res.body)
+        end
+    end)
+end
+
+refresh()
+haulx.timer.every(60, refresh)
+
+exports = {}
+
+function exports.rows()
+    return rows
+end
+```
+
+The player does not switch a library on or off. Haulx starts it while a plugin that is on
+`requires` it, and stops it when none does. It is listed under **Libraries** in the Plugins page,
+with the plugins using it, and keeps its own Settings and About tabs: a library's settings (a
+server, a key) are set there, once, for every plugin that uses it. Its permissions are asked the
+first time a plugin needs it. Haulx does not call a library's `on_ui` or `on_hud`, and it has no
+place in the dock; `tick`, timers, events and everything else work as in any plugin.
+
+> [!TIP]
+> Give authors hints: put a `types/sheets.d.luau` in your library with the types of what `call`
+> returns, and say in your README how to use it.
+
+In the catalogue, mark it `"library": true`. A plugin that lists it in `requires` installs it
+too: see [Sharing your plugin](sharing.md#in-the-catalogue).
 
 ## The built-in Radio
 
@@ -102,3 +156,5 @@ And it sends `radio.track`, with what `now_playing()` gives, whenever it changes
 ```
 haulx-dev run now_playing --with ../radio
 ```
+
+Libraries go in `--with` the same way.

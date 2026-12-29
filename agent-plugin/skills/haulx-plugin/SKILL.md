@@ -68,7 +68,7 @@ building it:
 | something drawn while driving: HUD windows, a canvas, lines and curves, scale, the player's HUD layout, replacing a game widget | `hud.md` |
 | steering, pedals or buttons | `driving.md` |
 | anything with the route, the next turns, lanes or a destination | `navigation.md` |
-| working with other plugins: exports others call, calling another plugin, events between plugins, `requires` | `together.md` |
+| working with other plugins: exports others call, calling another plugin, events between plugins, `requires`, writing a library (`library = true`) | `together.md` |
 | the map: country and city, places around (fuel, parkings, companies), a route of the plugin's own, marks and lines on Haulx's maps | `map.md` |
 | sounds, internet radio, YouTube songs | `sound.md` |
 | web requests, WebSockets, JSON | `web.md` |

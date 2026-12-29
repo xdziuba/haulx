@@ -37,6 +37,7 @@ audio = "To play a short alarm when the fuel runs low."
 | `[why]` | why it needs each permission, in the player's words |
 | `entry` | the code file, `main.luau` by default |
 | `requires` | plugins that must run first, `["radio>=0.5", "mylib"]`: see [Plugins together](together.md) |
+| `library` | `true` for a library: no switch, window or HUD, it runs while a plugin that is on requires it. See [Writing a library](together.md#writing-a-library) |
 | `dev` | `true` for test plugins: hidden unless Developer mode is on |
 | `[game_widgets]` | the game's own HUD widgets it replaces: see below |
 | `[settings.<key>]` | a setting: see below |
