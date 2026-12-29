@@ -426,16 +426,18 @@ What the player is doing, on their Discord profile.
 
 ```luau
 haulx.discord.presence({
-	app = "1234567890",           -- your Discord application's id (discord.com/developers)
 	details = "Hauling 18 t of concrete stairs to Kiel",
 	state = "120 km to go",
-	large_image = "truck",        -- an image uploaded to the application, or an https:// link
 	start = os.time(),            -- shows the time since
 })
 haulx.discord.clear()
 ```
 
-- The profile shows "Playing <your application's name>". Texts are cut to 128 characters.
+- The profile shows "Playing Haulx" with Haulx's logo. For your own name and pictures, make an
+  application at discord.com/developers and give its id: `app = "1234567890"`, `large_image =
+  "truck"` (an image uploaded to it, or an https:// link), `large_text`. The id is public; never
+  put the application's secret or a bot token in a plugin.
+- Texts are cut to 128 characters.
 - Nothing happens while Discord is closed; it shows once Discord starts. Updates go out at most
   every 4 s (Discord's limit), the newest winning. Turning the plugin off clears it.
 - On Linux under Proton the game cannot see the Linux Discord app without a bridge.
